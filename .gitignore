@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project Data & Models
+*.csv
+*.parquet
+*.pkl
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/clustering/*
+!data/clustering/.gitkeep
+data/rules/*
+!data/rules/.gitkeep
+data/recs/*
+!data/recs/.gitkeep
+

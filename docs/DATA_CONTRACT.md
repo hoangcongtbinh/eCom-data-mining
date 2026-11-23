@@ -1,0 +1,330 @@
+# DATA CONTRACT & SCHEMA SPECIFICATION
+
+> **Dự án:** Khai phá hành vi mua sắm eCommerce & Hệ khuyến nghị Hybrid theo cụm khách hàng  
+> **Bộ dữ liệu gốc:** REES46 eCommerce Behavior (`2019-Oct.csv` - 5.67 GB)  
+> **Nhóm thực hiện:** Hoàng Công (Leader), Hải Anh (TV1), Công Anh (TV2), Huy Hoàng (TV3), Minh Huy (TV4)  
+> **Mục đích:** Quy chuẩn hóa 100% tên file, định dạng dữ liệu, tên cột, kiểu dữ liệu và ràng buộc logic giữa các thành viên. Bất kỳ sự thay đổi schema nào đều phải được thông báo và đồng thuận trước khi cập nhật.
+
+---
+
+## 1. Quy chuẩn Chung (Global Conventions)
+
+1. **Định dạng lưu trữ:** Tất cả dữ liệu trung gian và đầu ra bắt buộc lưu định dạng **Apache Parquet (`.parquet`)**, chuẩn nén mặc định `snappy` (hoặc `zstd`). **Tuyệt đối không lưu file CSV trung gian** để tránh mất kiểu dữ liệu và tốn dung lượng.
+2. **Cấu trúc thư mục dữ liệu:**
+   ```text
+   ecom-data-mining/
+   ├── data/
+   │   ├── raw/                  # File 2019-Oct.csv gốc (5.67 GB, KHÔNG push git)
+   │   ├── processed/            # File sạch sau Step 1-3 (Hải Anh - TV1 bàn giao)
+   │   │   ├── products_meta.parquet
+   │   │   ├── users_features.parquet
+   │   │   ├── sessions_baskets.parquet
+   │   │   └── interactions_split.parquet
+   │   ├── clustering/           # Output Step 4 (Công Anh - TV2 bàn giao)
+   │   │   └── user_clusters.parquet
+   │   ├── rules/                # Output Step 5 (Huy Hoàng - TV3 bàn giao)
+   │   │   ├── rules_by_cluster.parquet
+   │   │   └── seq_patterns_by_cluster.parquet
+   │   └── recs/                 # Output Step 6 (Minh Huy - TV4 & Công Anh - TV2 bàn giao)
+   │       ├── candidates_val_test.parquet
+   │       ├── recs_output.parquet
+   │       └── eval_metrics.parquet
+   ```
+3. **Quy ước kiểu dữ liệu (Data Types):**
+   - Định danh (`user_id`, `product_id`, `category_id`): `int64`.
+   - Thời gian (`event_time`, `session_start_time`, `session_end_time`): `timestamp[us]` (hoặc `datetime64[ns, UTC]`).
+   - Cột điểm, giá trị số thực (`price`, `score`, `lift`, `recency`...): `float64` hoặc `float32`.
+   - Cột phân loại (`split`, `split_part`, `cluster_name`, `event_type`): `string`.
+4. **Quy tắc Chống Data Leakage (BẮT BUỘC):**
+   - Tập `train`: 80% User (xem 100% lịch sử sự kiện). Cột `split = 'train'`, `split_part = 'full'`.
+   - Tập `val` (10% User) & `test` (10% User): Cắt dòng thời gian 70% đầu (`split_part = 'observed_history'`) và 30% cuối (`split_part = 'target_future'`).
+   - **Tất cả các mô hình (Clustering, Rule Mining, RecSys Inference, Feature Reranker)** khi chạy trên Val/Test chỉ được phép nhìn thấy `split_part = 'observed_history'`. Phần `target_future` chỉ dùng để chấm điểm (Evaluation).
+
+---
+
+## 2. Chi tiết Schema từng File Parquet
+
+```mermaid
+flowchart TD
+    subgraph S1_3["Step 1-3: Core Data Pipeline (Hải Anh - TV1)"]
+        P1["products_meta.parquet"]
+        P2["users_features.parquet"]
+        P3["sessions_baskets.parquet"]
+        P4["interactions_split.parquet"]
+    end
+
+    subgraph S4["Step 4: Clustering (Công Anh - TV2)"]
+        C1["user_clusters.parquet"]
+    end
+
+    subgraph S5["Step 5: Rules (Huy Hoàng - TV3)"]
+        R1["rules_by_cluster.parquet"]
+        R2["seq_patterns_by_cluster.parquet"]
+    end
+
+    subgraph S6["Step 6: RecSys & Reranking (Minh Huy - TV4 & Công Anh - TV2)"]
+        M1["candidates_val_test.parquet"]
+        M2["recs_output.parquet"]
+        M3["eval_metrics.parquet"]
+    end
+
+    P2 --> C1
+    P3 & C1 --> R1 & R2
+    P4 & C1 & R1 --> M1
+    M1 & P1 & P2 & R2 --> M2
+    M2 --> M3
+```
+
+---
+
+### GIAI ĐOẠN 1: Step 1–3 Deliverables (Người phụ trách: Hải Anh - TV1)
+
+#### 2.1. `data/processed/products_meta.parquet`
+Bảng thông tin thuộc tính sản phẩm và thống kê tổng hợp toàn sàn trong tháng 10.
+* **Số dòng dự kiến:** ~50,000 – 150,000 items.
+* **Được dùng bởi:** Step 5 (Huy Hoàng), Step 6 (Công Anh, Minh Huy), Step 7 Streamlit (Hoàng Công).
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `product_id` | `int64` | `PK`, không null (vd: `1004856`) | Mã định danh duy nhất của sản phẩm |
+| `category_id` | `int64` | Không null | Mã ID danh mục sản phẩm |
+| `category_code` | `string` | Nullable (vd: `'electronics.smartphone'`) | Tên ngành hàng phân cấp (nếu thiếu điền `'unknown'`) |
+| `brand` | `string` | Nullable (vd: `'apple'`, `'samsung'`) | Thương hiệu (nếu thiếu điền `'unknown'`) |
+| `price` | `float64` | $> 0$ (vd: `999.50`) | Giá tiền sản phẩm (USD). Nếu biến động, lấy trung vị (median) |
+| `total_views` | `int64` | $\ge 0$ | Tổng lượt xem trong tập Train |
+| `total_carts` | `int64` | $\ge 0$ | Tổng lượt thêm giỏ trong tập Train |
+| `total_purchases` | `int64` | $\ge 0$ | Tổng lượt mua thành công trong tập Train |
+
+---
+
+#### 2.2. `data/processed/users_features.parquet`
+Bảng vector đặc trưng cấp độ User phục vụ gom cụm RFM (Step 4) và làm feature cho Reranker (Step 6).
+* **Số dòng dự kiến:** Bằng tổng số User sau khi lọc (50,000 – 100,000 users).
+* **Được dùng bởi:** Step 4 (Công Anh), Step 6 LightGBM (Công Anh), Step 7 Streamlit (Hoàng Công).
+* **LƯU Ý CHỐNG DATA LEAKAGE:** 
+  * Với `split == 'train'`: Các chỉ số tính trên 100% sự kiện.
+  * Với `split in ('val', 'test')`: Các chỉ số **CHỈ ĐƯỢC TÍNH trên 70% sự kiện đầu (`observed_history`)**. Tuyệt đối không để lộ 30% cuối vào đây.
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `user_id` | `int64` | `PK`, không null | Mã định danh khách hàng |
+| `split` | `string` | `'train'`, `'val'`, `'test'` | Nhóm phân chia (tỉ lệ 80 / 10 / 10) |
+| `recency_days` | `float64` | $\ge 0$ (vd: `3.5`) | Số ngày kể từ sự kiện cuối cùng đến ngày cuối kỳ quan sát |
+| `frequency_sessions` | `int64` | $\ge 1$ (vd: `6`) | Tổng số phiên tương tác đã phát sinh |
+| `monetary_total` | `float64` | $\ge 0$ (vd: `1250.00`) | Tổng giá trị đơn hàng đã mua (USD) |
+| `total_events` | `int64` | $\ge 5$ (đã lọc Active User) | Tổng số sự kiện (`view` + `cart` + `purchase`) |
+| `view_count` | `int64` | $\ge 0$ | Tổng số lượt view |
+| `cart_count` | `int64` | $\ge 0$ | Tổng số lượt add to cart |
+| `purchase_count` | `int64` | $\ge 0$ | Tổng số lượt purchase |
+| `cart_abandonment_rate`| `float64` | $0.0 \rightarrow 1.0$ | Tỉ lệ bỏ giỏ: `(cart_count - purchase_count) / max(cart_count, 1)` |
+| `avg_session_duration_mins` | `float64` | $\ge 0$ | Thời lượng trung bình mỗi phiên (phút) |
+| `unique_items_count`| `int64` | $\ge 1$ | Số lượng sản phẩm phân biệt mà user đã tương tác |
+| `top_category` | `string` | Vd: `'electronics.smartphone'` | Ngành hàng user tương tác nhiều nhất |
+
+---
+
+#### 2.3. `data/processed/sessions_baskets.parquet`
+Bảng giỏ hàng và chuỗi hành vi theo từng phiên (sau khi đã Sessionize ngắt phiên > 30 phút).
+* **Số dòng dự kiến:** ~200,000 – 600,000 phiên.
+* **Được dùng bởi:** Step 5 (Huy Hoàng) để chạy FP-Growth và Sequential Pattern.
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `session_id` | `string` | `PK`, format: `{user_id}_{sess_idx}` | Mã định danh phiên mới tái định nghĩa |
+| `user_id` | `int64` | `FK` trỏ vào `users_features` | Mã định danh khách hàng |
+| `split` | `string` | `'train'`, `'val'`, `'test'` | Kế thừa từ `users_features.split` |
+| `session_start` | `timestamp` | UTC | Thời điểm bắt đầu phiên |
+| `session_end` | `timestamp` | UTC | Thời điểm kết thúc phiên |
+| `duration_seconds` | `float64` | $\ge 0$ | Thời lượng phiên tính bằng giây |
+| `items_basket` | `list<int64>` | `[1004856, 1002544, ...]` | Danh sách `product_id` phân biệt xuất hiện trong phiên (dùng cho FP-Growth) |
+| `categories_basket`| `list<string>`| `['electronics.smartphone', ...]` | Danh sách ngành hàng phân biệt trong phiên |
+| `item_sequence` | `list<int64>` | `[1004856, 1004856, 1002544]` | Chuỗi `product_id` có thứ tự thời gian (dùng cho PrefixSpan / Transition) |
+| `has_purchase` | `bool` | `True` / `False` | Phiên có phát sinh đơn hàng hay không |
+
+---
+
+#### 2.4. `data/processed/interactions_split.parquet`
+Bảng ma trận tương tác User-Item tính điểm Implicit Feedback.
+* **Số dòng dự kiến:** ~1,000,000 – 3,000,000 bản ghi.
+* **Được dùng bởi:** Step 6 (Minh Huy) huấn luyện CF/ALS, Step 7 Streamlit (Hoàng Công).
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `user_id` | `int64` | `FK` trỏ vào `users_features` | Mã định danh khách hàng |
+| `product_id` | `int64` | `FK` trỏ vào `products_meta` | Mã định danh sản phẩm |
+| `split` | `string` | `'train'`, `'val'`, `'test'` | Kế thừa từ User |
+| `split_part` | `string` | `'full'`, `'observed_history'`, `'target_future'` | • `train`: `'full'`<br>• `val`/`test`: `'observed_history'` (70% đầu) hoặc `'target_future'` (30% cuối) |
+| `interaction_score` | `float64` | $> 0$ (vd: `1.0`, `3.5`, `5.0`) | Điểm tổng hợp hành vi:<br>`view`=1.0, `cart`=2.5, `purchase`=5.0 (nếu tương tác nhiều lần: cộng dồn và log-normalize hoặc chặn trần = 10.0) |
+| `event_counts` | `int32` | $\ge 1$ | Tổng số lần chạm giữa User và Item này trong kỳ quan sát |
+| `last_event_time` | `timestamp` | UTC | Thời điểm tương tác gần nhất giữa User và Item này |
+
+---
+
+### GIAI ĐOẠN 2: Step 4 Deliverables (Người phụ trách: Công Anh - TV2)
+
+#### 2.5. `data/clustering/user_clusters.parquet`
+Bảng kết quả phân cụm và gán nhãn cho toàn bộ User.
+* **Được dùng bởi:** Step 5 (Huy Hoàng), Step 6 (Minh Huy, Công Anh), Step 7 Streamlit (Hoàng Công).
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `user_id` | `int64` | `PK`, `FK` trỏ vào `users_features` | Mã định danh khách hàng |
+| `split` | `string` | `'train'`, `'val'`, `'test'` | Nhóm phân chia |
+| `cluster_id` | `int32` | $0, 1, \dots, K-1$ (vd: $K=4$ hoặc $5$) | Mã số cụm (Cluster ID) |
+| `cluster_name` | `string` | Vd: `'VIP_Tech_Buyers'`, `'Sale_Hunters'` | Tên chân dung cụm có ý nghĩa kinh doanh |
+| `distance_to_center`| `float64` | $\ge 0$ | Khoảng cách Euclidean từ vector của user đến tâm cụm chuẩn hóa |
+
+---
+
+### GIAI ĐOẠN 3: Step 5 Deliverables (Người phụ trách: Huy Hoàng - TV3)
+
+#### 2.6. `data/rules/rules_by_cluster.parquet`
+Bảng luật kết hợp khai phá bởi FP-Growth trên từng cụm khách hàng.
+* **Được dùng bởi:** Step 6 (Minh Huy, Công Anh), Step 7 Streamlit (Hoàng Công).
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `rule_id` | `string` | `PK`, format: `R_{cluster_id}_{idx}` | Mã định danh luật |
+| `cluster_id` | `int32` | $0, 1, \dots, K-1$ | Thuộc cụm khách hàng nào |
+| `antecedents` | `string` | Vd: `'electronics.smartphone'` hoặc `'1004856'` | Điều kiện (vế trái của luật). Chuẩn hóa chuỗi ID/Category ngăn cách bằng dấu phẩy |
+| `consequents` | `string` | Vd: `'electronics.audio.headphone'` | Kết quả gợi ý (vế phải của luật) |
+| `support` | `float64` | $0.0 \rightarrow 1.0$ | Độ hỗ trợ của luật trong cụm |
+| `confidence` | `float64` | $0.0 \rightarrow 1.0$ | Độ tin cậy của luật |
+| `lift` | `float64` | Thường $> 1.0$ (vd: `2.45`) | Độ nâng của luật |
+| `rule_level` | `string` | `'category'` hoặc `'item'` | Luật ở mức ngành hàng hay sản phẩm cụ thể |
+
+#### 2.7. `data/rules/seq_patterns_by_cluster.parquet`
+Bảng chuỗi hành vi tuần tự (PrefixSpan) và ma trận xác suất chuyển tiếp giữa 2 món (`A → B`).
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `cluster_id` | `int32` | $0, 1, \dots, K-1$ | Thuộc cụm khách hàng nào |
+| `source_item` | `int64` | `FK` trỏ vào `products_meta` | Sản phẩm đã tương tác trước đó |
+| `target_item` | `int64` | `FK` trỏ vào `products_meta` | Sản phẩm dự đoán tương tác tiếp theo |
+| `transition_prob` | `float64` | $0.0 \rightarrow 1.0$ | Xác suất chuyển tiếp $P(\text{target} \mid \text{source})$ trong cụm |
+| `count` | `int64` | $\ge 5$ | Số lần chuỗi xuất hiện trong tập Train của cụm |
+
+#### 2.8. Module Interface `src/rule_scorer.py`
+Huy Hoàng (TV3) bắt buộc cung cấp class hoặc hàm có signature chuẩn sau để Minh Huy (TV4) và Công Anh (TV2) import trực tiếp:
+```python
+def score_candidates_by_rules(
+    observed_items: list[int], 
+    candidate_items: list[int], 
+    cluster_id: int
+) -> dict[int, float]:
+    """
+    Trả về dict {product_id: rule_boost_score} dựa trên Lift và Transition Probability 
+    của cluster_id tương ứng.
+    """
+```
+
+---
+
+### GIAI ĐOẠN 4: Step 6 Deliverables (Người phụ trách: Minh Huy - TV4 & Công Anh - TV2)
+
+#### 2.9. `data/recs/candidates_val_test.parquet`
+Top-50 ứng viên được truy xuất từ Tầng 1 (Item-CF + ALS Fold-in + Rule Boost) cho mỗi user tập Val/Test.
+* **Người tạo:** Minh Huy (TV4) $\rightarrow$ **Người nhận:** Công Anh (TV2) (làm đầu vào cho LightGBM Reranker).
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `user_id` | `int64` | `FK` trỏ vào `users_features` | Khách hàng tập Val / Test |
+| `product_id` | `int64` | `FK` trỏ vào `products_meta` | Sản phẩm ứng viên (Top-50) |
+| `split` | `string` | `'val'` hoặc `'test'` | Tập đánh giá |
+| `retrieval_rank` | `int32` | $1 \rightarrow 50$ | Thứ hạng ứng viên sinh ra từ Tầng 1 |
+| `item_cf_score` | `float64` | Điểm dự đoán từ Item-based CF |
+| `als_score` | `float64` | Điểm dự đoán từ ALS Fold-in |
+| `rule_boost_score` | `float64` | Điểm bổ sung từ luật kết hợp / sequential của cụm |
+| `hybrid_score` | `float64` | Điểm tổng hợp Tầng 1: $\alpha \cdot \text{ALS} + \beta \cdot \text{CF} + \gamma \cdot \text{Rule}$ |
+
+---
+
+#### 2.10. `data/recs/recs_output.parquet`
+Kết quả gợi ý Top-20 chính thức của từng mô hình cho mỗi Test User (Phục vụ Streamlit & Đánh giá).
+* **Người tạo:** Công Anh (TV2 cho LightGBM) và Minh Huy (TV4 cho Popularity, Item-CF, ALS, Hybrid) $\rightarrow$ Ghép thành 1 file duy nhất.
+* **Được dùng bởi:** Step 6 Evaluation (Hoàng Công - Leader), Step 7 Streamlit App (Hoàng Công - Leader).
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `user_id` | `int64` | Khách hàng trong tập `test` |
+| `model_name` | `string` | `'popularity'`, `'item_cf'`, `'als'`, `'hybrid'`, `'lightgbm'` | Tên mô hình sinh ra gợi ý |
+| `rank` | `int32` | $1 \rightarrow 20$ | Thứ hạng gợi ý từ cao xuống thấp |
+| `product_id` | `int64` | Sản phẩm được gợi ý |
+| `final_score` | `float64` | Điểm số dự đoán cuối cùng của mô hình đó |
+| `is_hit` | `bool` | `True` / `False` | Sản phẩm này có nằm trong 30% `target_future` thật của Test User hay không |
+| `explanation` | `string` | Vd: `'Top bán chạy'`, `'Tương đồng iPhone 11'`, `'Luật cụm VIP Tech (Lift=3.2)'` | Giải thích lý do gợi ý (hiển thị trên UI Streamlit) |
+
+---
+
+#### 2.11. `data/recs/eval_metrics.parquet`
+Bảng tổng hợp điểm số Benchmark của tất cả các mô hình.
+* **Người tạo:** Hoàng Công - Leader (thực thi qua `src/evaluate.py`).
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `model_name` | `string` | `'popularity'`, `'item_cf'`, `'als'`, `'hybrid'`, `'lightgbm'` | Tên mô hình |
+| `metric` | `string` | `'Precision@5'`, `'Precision@10'`, `'Recall@10'`, `'NDCG@10'`, `'HitRate@10'` | Tên thước đo đánh giá |
+| `user_group` | `string` | `'all'`, `'cold_start'` ($\le 3$ clicks), `'active_users'` | Phân nhóm khách hàng để đo độ chịu tải |
+| `score` | `float64` | Điểm số trung bình trên toàn tập Test |
+
+---
+
+## 3. Mã Kiểm Tra Tính Hợp Lệ Của Schema (Schema Validation Script)
+
+Mỗi thành viên trước khi nộp file `.parquet` hoặc commit PR phải chạy script kiểm tra nhanh sau đây để đảm bảo không vi phạm hợp đồng dữ liệu:
+
+```python
+# scripts/verify_schema.py
+import polars as pl
+import sys
+
+def verify_file(filepath: str, required_cols: dict[str, pl.DataType]):
+    print(f"[*] Đang kiểm tra: {filepath}")
+    try:
+        df = pl.scan_parquet(filepath)
+        schema = df.collect_schema()
+    except Exception as e:
+        print(f"[ERROR] Khong the doc file {filepath}: {e}")
+        return False
+
+    missing_cols = []
+    type_mismatches = []
+    for col, expected_type in required_cols.items():
+        if col not in schema:
+            missing_cols.append(col)
+        elif schema[col] != expected_type:
+            type_mismatches.append(f"{col} (mong doi: {expected_type}, thuc te: {schema[col]})")
+
+    if missing_cols:
+        print(f"[ERROR] Thieu cac cot: {missing_cols}")
+    if type_mismatches:
+        print(f"[ERROR] Sai kieu du lieu: {type_mismatches}")
+
+    if not missing_cols and not type_mismatches:
+        print(f"[OK] HOP LE! File {filepath} dung 100% Data Contract.")
+        return True
+    return False
+
+if __name__ == "__main__":
+    # Ví dụ kiểm tra products_meta.parquet
+    verify_file(
+        "data/processed/products_meta.parquet",
+        {
+            "product_id": pl.Int64,
+            "category_id": pl.Int64,
+            "category_code": pl.String,
+            "brand": pl.String,
+            "price": pl.Float64,
+        }
+    )
+```
+
+---
+
+## 4. Cam kết Nghiệm thu (SLA & Delivery)
+
+1. **Hải Anh (TV1) bàn giao (Cuối Tuần 11):** Đủ 4 file trong `data/processed/`. Nếu sai tên cột hoặc có `NaN` ở các cột bắt buộc, Hải Anh có 24h để sửa lại.
+2. **Công Anh (TV2) bàn giao (Cuối Tuần 12):** File `data/clustering/user_clusters.parquet` đủ 100% user của cả 3 tập `train`, `val`, `test`.
+3. **Huy Hoàng (TV3) bàn giao (Cuối Tuần 13):** Bảng luật `rules_by_cluster.parquet` và script `src/rule_scorer.py` chạy độc lập không lỗi.
+4. **Minh Huy (TV4) bàn giao (Cuối Tuần 13):** File `data/recs/candidates_val_test.parquet` để Công Anh (TV2) train LightGBM Reranker.
+5. **Đóng băng kết quả (Cuối Tuần 14):** `recs_output.parquet` và `eval_metrics.parquet` hoàn tất để Hoàng Công (Leader) cắm vào Streamlit và viết báo cáo.
