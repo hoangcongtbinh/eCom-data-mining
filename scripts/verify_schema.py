@@ -76,6 +76,19 @@ SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
     ),
 }
 
+CLUSTERING_SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
+    "user_clusters": (
+        "data/clustering/user_clusters.parquet",
+        {
+            "user_id": pl.Int64,
+            "split": pl.String,
+            "cluster_id": pl.Int32,
+            "cluster_name": pl.String,
+            "distance_to_center": pl.Float64,
+        },
+    ),
+}
+
 
 def verify_file(filepath: str, required_cols: dict[str, pl.DataType]) -> bool:
     print(f"[*] Kiem tra: {filepath}")
@@ -110,11 +123,17 @@ def verify_file(filepath: str, required_cols: dict[str, pl.DataType]) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify Parquet files against DATA_CONTRACT.md")
-    parser.add_argument("--stage", choices=["processed"], default="processed")
+    parser.add_argument("--stage", choices=["processed", "clustering", "all"], default="processed")
     args = parser.parse_args()
 
+    target_schemas: dict[str, tuple[str, dict[str, pl.DataType]]] = {}
+    if args.stage in ("processed", "all"):
+        target_schemas.update(SCHEMAS)
+    if args.stage in ("clustering", "all"):
+        target_schemas.update(CLUSTERING_SCHEMAS)
+
     all_ok = True
-    for _, (path, cols) in SCHEMAS.items():
+    for _, (path, cols) in target_schemas.items():
         if not verify_file(path, cols):
             all_ok = False
     return 0 if all_ok else 1
