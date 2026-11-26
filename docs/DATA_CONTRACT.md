@@ -2,7 +2,7 @@
 
 > **Dự án:** Khai phá hành vi mua sắm eCommerce & Hệ khuyến nghị Hybrid theo cụm khách hàng  
 > **Bộ dữ liệu gốc:** REES46 eCommerce Behavior (`2019-Oct.csv` - 5.67 GB)
-> https://www.kaggle.com/datasets/mkechinov/ecommerce-behavior-data-from-multi-category-store?select=2019-Oct.csv
+> 
 > **Nhóm thực hiện:** Hoàng Công (Leader), Hải Anh (TV1), Công Anh (TV2), Huy Hoàng (TV3), Minh Huy (TV4)  
 > **Mục đích:** Quy chuẩn hóa 100% tên file, định dạng dữ liệu, tên cột, kiểu dữ liệu và ràng buộc logic giữa các thành viên. Bất kỳ sự thay đổi schema nào đều phải được thông báo và đồng thuận trước khi cập nhật.
 
