@@ -15,8 +15,11 @@ import seaborn as sns
 from sklearn.cluster import DBSCAN, KMeans
 from sklearn.decomposition import PCA
 from sklearn.metrics import (
+    adjusted_rand_score,
     calinski_harabasz_score,
     davies_bouldin_score,
+    normalized_mutual_info_score,
+    silhouette_samples,
     silhouette_score,
 )
 from sklearn.mixture import GaussianMixture
@@ -85,17 +88,6 @@ def evaluate_k_range(
         km_dbi = float(davies_bouldin_score(X_train, km_labels))
         km_chi = float(calinski_harabasz_score(X_train, km_labels))
 
-        records.append(
-            {
-                "algorithm": "K-Means",
-                "k": k,
-                "inertia": float(km.inertia_),
-                "silhouette": round(km_sil, 4),
-                "davies_bouldin": round(km_dbi, 4),
-                "calinski_harabasz": round(km_chi, 2),
-            }
-        )
-
         gmm = GaussianMixture(
             n_components=k, covariance_type="full", n_init=3, random_state=random_state
         )
@@ -108,6 +100,22 @@ def evaluate_k_range(
         gmm_dbi = float(davies_bouldin_score(X_train, gmm_labels))
         gmm_chi = float(calinski_harabasz_score(X_train, gmm_labels))
 
+        ari = float(adjusted_rand_score(km_labels, gmm_labels))
+        nmi = float(normalized_mutual_info_score(km_labels, gmm_labels))
+
+        records.append(
+            {
+                "algorithm": "K-Means",
+                "k": k,
+                "inertia": float(km.inertia_),
+                "silhouette": round(km_sil, 4),
+                "davies_bouldin": round(km_dbi, 4),
+                "calinski_harabasz": round(km_chi, 2),
+                "ari_vs_gmm": round(ari, 4),
+                "nmi_vs_gmm": round(nmi, 4),
+            }
+        )
+
         records.append(
             {
                 "algorithm": "GMM",
@@ -116,6 +124,8 @@ def evaluate_k_range(
                 "silhouette": round(gmm_sil, 4),
                 "davies_bouldin": round(gmm_dbi, 4),
                 "calinski_harabasz": round(gmm_chi, 2),
+                "ari_vs_gmm": round(ari, 4),
+                "nmi_vs_gmm": round(nmi, 4),
             }
         )
 
@@ -228,12 +238,24 @@ def assign_cluster_names(train_df: pd.DataFrame, cluster_col: str = "cluster_id"
     return mapping
 
 
+def compute_split_distribution(df_all: pd.DataFrame) -> pd.DataFrame:
+    counts = (
+        df_all.groupby(["split", "cluster_id", "cluster_name"])["user_id"]
+        .count()
+        .reset_index(name="user_count")
+    )
+    totals = counts.groupby("split")["user_count"].transform("sum")
+    counts["proportion_pct"] = (counts["user_count"] / totals * 100.0).round(2)
+    return counts.sort_values(["split", "cluster_id"]).reset_index(drop=True)
+
+
 def plot_clustering_diagnostics(
     k_metrics_df: pd.DataFrame,
     X_train_scaled: np.ndarray,
     train_labels: np.ndarray,
     cluster_names_map: dict[int, str],
     train_df: pd.DataFrame,
+    all_df_with_clusters: pd.DataFrame,
     fig_dir: Path,
 ) -> dict[str, Path]:
     fig_dir.mkdir(parents=True, exist_ok=True)
@@ -377,6 +399,79 @@ def plot_clustering_diagnostics(
     plt.close(fig)
     saved_paths["rfm_distributions"] = p4
 
+    fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+    sil_vals = silhouette_samples(X_train_scaled, train_labels)
+    y_lower = 10
+    n_clusters = len(cluster_names_map)
+    for i in sorted(cluster_names_map.keys()):
+        ith_sil_vals = np.sort(sil_vals[train_labels == i])
+        size_cluster_i = ith_sil_vals.shape[0]
+        y_upper = y_lower + size_cluster_i
+        axes[0].fill_betweenx(
+            np.arange(y_lower, y_upper),
+            0,
+            ith_sil_vals,
+            facecolor=colors[i],
+            edgecolor=colors[i],
+            alpha=0.8,
+            label=f"C{i}: {cluster_names_map[i]}",
+        )
+        y_lower = y_upper + 10
+
+    avg_sil = float(np.mean(sil_vals))
+    axes[0].axvline(x=avg_sil, color="red", linestyle="--", label=f"Mean Silhouette ({avg_sil:.3f})")
+    axes[0].set_title("Per-Cluster Silhouette Distribution (Train Set)", fontweight="bold")
+    axes[0].set_xlabel("Silhouette Coefficient")
+    axes[0].set_ylabel("Cluster Samples")
+    axes[0].legend(loc="best", fontsize=9)
+
+    split_dist = compute_split_distribution(all_df_with_clusters)
+    split_dist["Cluster Label"] = [
+        f"C{r.cluster_id}: {r.cluster_name}" for _, r in split_dist.iterrows()
+    ]
+    sns.barplot(
+        data=split_dist,
+        x="split",
+        y="proportion_pct",
+        hue="Cluster Label",
+        order=["train", "val", "test"],
+        palette="Set2",
+        ax=axes[1],
+    )
+    axes[1].set_title("Cluster Proportion Stability Across Train / Val / Test (%)", fontweight="bold")
+    axes[1].set_xlabel("Dataset Split")
+    axes[1].set_ylabel("Percentage of Users (%)")
+    axes[1].legend(title="Cluster Persona", loc="best", fontsize=9)
+
+    plt.tight_layout()
+    p5 = fig_dir / "05_silhouette_and_split_stability.png"
+    fig.savefig(p5, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    saved_paths["silhouette_split_stability"] = p5
+
+    cat_ct = pd.crosstab(
+        prof["Cluster Name"],
+        prof["top_category"],
+        normalize="index",
+    ) * 100.0
+    fig, ax = plt.subplots(figsize=(12, 5.5))
+    sns.heatmap(
+        cat_ct,
+        annot=True,
+        fmt=".1f",
+        cmap="YlGnBu",
+        cbar_kws={"label": "Share within Cluster (%)"},
+        ax=ax,
+    )
+    ax.set_title("Top Product Category Preference by Cluster (%)", fontsize=13, fontweight="bold")
+    ax.set_xlabel("Top Interacted Category")
+    ax.set_ylabel("Cluster Persona")
+    plt.tight_layout()
+    p6 = fig_dir / "06_cluster_category_heatmap.png"
+    fig.savefig(p6, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    saved_paths["category_heatmap"] = p6
+
     return saved_paths
 
 
@@ -442,21 +537,24 @@ def run_clustering_pipeline(
     )
     out_pl.write_parquet(output_parquet, compression="snappy")
 
+    all_df_with_clusters = df.assign(
+        cluster_id=all_labels,
+        cluster_name=[cluster_names_map[int(c)] for c in all_labels],
+        distance_to_center=distance_to_center,
+    )
+
     plot_clustering_diagnostics(
         k_metrics_df=k_metrics_df,
         X_train_scaled=X_train_scaled,
         train_labels=train_labels,
         cluster_names_map=cluster_names_map,
         train_df=train_df,
+        all_df_with_clusters=all_df_with_clusters,
         fig_dir=fig_dir,
     )
 
     profile_summary = (
-        df.assign(
-            cluster_id=all_labels,
-            cluster_name=[cluster_names_map[int(c)] for c in all_labels],
-        )
-        .groupby(["cluster_id", "cluster_name"])
+        all_df_with_clusters.groupby(["cluster_id", "cluster_name"])
         .agg(
             user_count=("user_id", "count"),
             recency_days_mean=("recency_days", "mean"),
@@ -465,9 +563,12 @@ def run_clustering_pipeline(
             total_events_mean=("total_events", "mean"),
             purchase_count_mean=("purchase_count", "mean"),
             cart_abandonment_rate_mean=("cart_abandonment_rate", "mean"),
+            distance_to_center_mean=("distance_to_center", "mean"),
         )
         .reset_index()
     )
+
+    split_distribution = compute_split_distribution(all_df_with_clusters)
 
     artifact = {
         "model": final_kmeans,
@@ -478,6 +579,7 @@ def run_clustering_pipeline(
         "k_metrics_df": k_metrics_df,
         "dbscan_metrics_df": dbscan_metrics_df,
         "profile_summary": profile_summary,
+        "split_distribution": split_distribution,
     }
     with open(output_model, "wb") as f:
         pickle.dump(artifact, f)

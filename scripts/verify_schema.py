@@ -89,6 +89,46 @@ CLUSTERING_SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
     ),
 }
 
+RECS_SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
+    "candidates_val_test": (
+        "data/recs/candidates_val_test.parquet",
+        {
+            "user_id": pl.Int64,
+            "product_id": pl.Int64,
+            "split": pl.String,
+            "retrieval_rank": pl.Int32,
+            "item_cf_score": pl.Float64,
+            "als_score": pl.Float64,
+            "rule_boost_score": pl.Float64,
+            "hybrid_score": pl.Float64,
+        },
+    ),
+    "recs_lgbm": (
+        "data/recs/recs_lgbm.parquet",
+        {
+            "user_id": pl.Int64,
+            "model_name": pl.String,
+            "rank": pl.Int32,
+            "product_id": pl.Int64,
+            "final_score": pl.Float64,
+            "is_hit": pl.Boolean,
+            "explanation": pl.String,
+        },
+    ),
+    "recs_output": (
+        "data/recs/recs_output.parquet",
+        {
+            "user_id": pl.Int64,
+            "model_name": pl.String,
+            "rank": pl.Int32,
+            "product_id": pl.Int64,
+            "final_score": pl.Float64,
+            "is_hit": pl.Boolean,
+            "explanation": pl.String,
+        },
+    ),
+}
+
 
 def verify_file(filepath: str, required_cols: dict[str, pl.DataType]) -> bool:
     print(f"[*] Kiem tra: {filepath}")
@@ -123,7 +163,7 @@ def verify_file(filepath: str, required_cols: dict[str, pl.DataType]) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify Parquet files against DATA_CONTRACT.md")
-    parser.add_argument("--stage", choices=["processed", "clustering", "all"], default="processed")
+    parser.add_argument("--stage", choices=["processed", "clustering", "recs", "all"], default="processed")
     args = parser.parse_args()
 
     target_schemas: dict[str, tuple[str, dict[str, pl.DataType]]] = {}
@@ -131,6 +171,8 @@ def main() -> int:
         target_schemas.update(SCHEMAS)
     if args.stage in ("clustering", "all"):
         target_schemas.update(CLUSTERING_SCHEMAS)
+    if args.stage in ("recs", "all"):
+        target_schemas.update(RECS_SCHEMAS)
 
     all_ok = True
     for _, (path, cols) in target_schemas.items():
