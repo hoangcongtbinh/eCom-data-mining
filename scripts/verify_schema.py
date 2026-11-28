@@ -89,6 +89,32 @@ CLUSTERING_SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
     ),
 }
 
+RULES_SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
+    "rules_by_cluster": (
+        "data/rules/rules_by_cluster.parquet",
+        {
+            "rule_id": pl.String,
+            "cluster_id": pl.Int32,
+            "antecedents": pl.String,
+            "consequents": pl.String,
+            "support": pl.Float64,
+            "confidence": pl.Float64,
+            "lift": pl.Float64,
+            "rule_level": pl.String,
+        },
+    ),
+    "seq_patterns_by_cluster": (
+        "data/rules/seq_patterns_by_cluster.parquet",
+        {
+            "cluster_id": pl.Int32,
+            "source_item": pl.Int64,
+            "target_item": pl.Int64,
+            "transition_prob": pl.Float64,
+            "count": pl.Int64,
+        },
+    ),
+}
+
 RECS_SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
     "candidates_val_test": (
         "data/recs/candidates_val_test.parquet",
@@ -163,7 +189,7 @@ def verify_file(filepath: str, required_cols: dict[str, pl.DataType]) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify Parquet files against DATA_CONTRACT.md")
-    parser.add_argument("--stage", choices=["processed", "clustering", "recs", "all"], default="processed")
+    parser.add_argument("--stage", choices=["processed", "clustering", "rules", "recs", "all"], default="processed")
     args = parser.parse_args()
 
     target_schemas: dict[str, tuple[str, dict[str, pl.DataType]]] = {}
@@ -171,6 +197,8 @@ def main() -> int:
         target_schemas.update(SCHEMAS)
     if args.stage in ("clustering", "all"):
         target_schemas.update(CLUSTERING_SCHEMAS)
+    if args.stage in ("rules", "all"):
+        target_schemas.update(RULES_SCHEMAS)
     if args.stage in ("recs", "all"):
         target_schemas.update(RECS_SCHEMAS)
 
