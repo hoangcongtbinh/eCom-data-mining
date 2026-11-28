@@ -1,0 +1,83 @@
+{
+  "source": "C:\\eCom-data-mining\\data\\raw\\2019-Oct.csv",
+  "output": "C:\\eCom-data-mining\\data\\processed\\events_normalized.parquet",
+  "summary": {
+    "total_rows": 42448764,
+    "kept_rows": 42380091,
+    "rejected_rows": 68673,
+    "invalid_event_time_rows": 0,
+    "invalid_user_id_rows": 0,
+    "invalid_product_id_rows": 0,
+    "invalid_category_id_rows": 0,
+    "invalid_event_type_rows": 0,
+    "invalid_price_rows": 0,
+    "non_positive_price_rows": 68673,
+    "missing_user_session_rows": 2,
+    "min_event_time_utc": "2019-10-01T07:00:00+07:00",
+    "max_event_time_utc": "2019-11-01T06:59:59+07:00",
+    "min_kept_price": 0.77,
+    "max_kept_price": 2574.07
+  },
+  "kept_event_distribution": [
+    {
+      "event_type": "view",
+      "row_count": 40710876
+    },
+    {
+      "event_type": "cart",
+      "row_count": 926366
+    },
+    {
+      "event_type": "purchase",
+      "row_count": 742849
+    }
+  ],
+  "output_schema": [
+    {
+      "column": "event_time",
+      "dtype": "TIMESTAMP WITH TIME ZONE",
+      "nullable": "YES"
+    },
+    {
+      "column": "event_type",
+      "dtype": "VARCHAR",
+      "nullable": "YES"
+    },
+    {
+      "column": "product_id",
+      "dtype": "BIGINT",
+      "nullable": "YES"
+    },
+    {
+      "column": "category_id",
+      "dtype": "BIGINT",
+      "nullable": "YES"
+    },
+    {
+      "column": "category_code",
+      "dtype": "VARCHAR",
+      "nullable": "YES"
+    },
+    {
+      "column": "brand",
+      "dtype": "VARCHAR",
+      "nullable": "YES"
+    },
+    {
+      "column": "price",
+      "dtype": "DOUBLE",
+      "nullable": "YES"
+    },
+    {
+      "column": "user_id",
+      "dtype": "BIGINT",
+      "nullable": "YES"
+    },
+    {
+      "column": "user_session",
+      "dtype": "VARCHAR",
+      "nullable": "YES"
+    }
+  ],
+  "user_session_policy": "Keep null user_session values; derive session_id during sessionization."
+}

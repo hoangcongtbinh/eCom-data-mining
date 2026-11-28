@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "errors": [],
+  "row_counts": {
+    "products_meta": 2665,
+    "users_features": 500,
+    "sessions_baskets": 1223,
+    "interactions_split": 3622
+  },
+  "user_split_counts": {
+    "test": 50,
+    "train": 400,
+    "val": 50
+  },
+  "activity_groups": [
+    {
+      "split": "test",
+      "activity_group": "cold_start_few_shot",
+      "len": 22
+    },
+    {
+      "split": "test",
+      "activity_group": "high_activity",
+      "len": 3
+    },
+    {
+      "split": "test",
+      "activity_group": "low_activity",
+      "len": 8
+    },
+    {
+      "split": "test",
+      "activity_group": "medium_activity",
+      "len": 9
+    },
+    {
+      "split": "test",
+      "activity_group": "zero_history",
+      "len": 8
+    },
+    {
+      "split": "train",
+      "activity_group": "cold_start_few_shot",
+      "len": 219
+    },
+    {
+      "split": "train",
+      "activity_group": "high_activity",
+      "len": 48
+    },
+    {
+      "split": "train",
+      "activity_group": "low_activity",
+      "len": 65
+    },
+    {
+      "split": "train",
+      "activity_group": "medium_activity",
+      "len": 68
+    },
+    {
+      "split": "val",
+      "activity_group": "cold_start_few_shot",
+      "len": 25
+    },
+    {
+      "split": "val",
+      "activity_group": "high_activity",
+      "len": 3
+    },
+    {
+      "split": "val",
+      "activity_group": "low_activity",
+      "len": 5
+    },
+    {
+      "split": "val",
+      "activity_group": "medium_activity",
+      "len": 7
+    },
+    {
+      "split": "val",
+      "activity_group": "zero_history",
+      "len": 10
+    }
+  ],
+  "item_status_counts": [
+    {
+      "item_status": "Frequent Item",
+      "len": 72
+    },
+    {
+      "item_status": "Rare Item",
+      "len": 2163
+    },
+    {
+      "item_status": "Unseen Item",
+      "len": 430
+    }
+  ],
+  "target_future_item_status_counts": [
+    {
+      "item_status": "Frequent Item",
+      "len": 24
+    },
+    {
+      "item_status": "Rare Item",
+      "len": 86
+    },
+    {
+      "item_status": "Unseen Item",
+      "len": 168
+    }
+  ]
+}

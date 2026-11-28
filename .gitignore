@@ -230,6 +230,7 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+!data/processed/README.md
 data/clustering/*
 !data/clustering/.gitkeep
 data/rules/*

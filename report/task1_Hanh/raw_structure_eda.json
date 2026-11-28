@@ -1,0 +1,117 @@
+{
+  "source": "C:\\eCom-data-mining\\data\\raw\\2019-Oct.csv",
+  "file_size_bytes": 5668612855,
+  "schema": [
+    {
+      "column": "event_time",
+      "dtype": "TIMESTAMP"
+    },
+    {
+      "column": "event_type",
+      "dtype": "VARCHAR"
+    },
+    {
+      "column": "product_id",
+      "dtype": "BIGINT"
+    },
+    {
+      "column": "category_id",
+      "dtype": "BIGINT"
+    },
+    {
+      "column": "category_code",
+      "dtype": "VARCHAR"
+    },
+    {
+      "column": "brand",
+      "dtype": "VARCHAR"
+    },
+    {
+      "column": "price",
+      "dtype": "DOUBLE"
+    },
+    {
+      "column": "user_id",
+      "dtype": "BIGINT"
+    },
+    {
+      "column": "user_session",
+      "dtype": "VARCHAR"
+    }
+  ],
+  "metrics": {
+    "row_count": 42448764,
+    "min_event_time": "2019-10-01 00:00:00",
+    "max_event_time": "2019-10-31 23:59:59",
+    "unique_users": 3022290,
+    "unique_products": 166794
+  },
+  "nulls": {
+    "event_time": {
+      "null_count": 0,
+      "null_ratio": 0.0
+    },
+    "event_type": {
+      "null_count": 0,
+      "null_ratio": 0.0
+    },
+    "product_id": {
+      "null_count": 0,
+      "null_ratio": 0.0
+    },
+    "category_id": {
+      "null_count": 0,
+      "null_ratio": 0.0
+    },
+    "category_code": {
+      "null_count": 13515609,
+      "null_ratio": 0.3183981752684248
+    },
+    "brand": {
+      "null_count": 6113008,
+      "null_ratio": 0.14400909293848932
+    },
+    "price": {
+      "null_count": 0,
+      "null_ratio": 0.0
+    },
+    "user_id": {
+      "null_count": 0,
+      "null_ratio": 0.0
+    },
+    "user_session": {
+      "null_count": 2,
+      "null_ratio": 4.711562390838989e-08
+    }
+  },
+  "event_distribution": [
+    {
+      "event_type": "view",
+      "row_count": 40779399,
+      "ratio": 0.9606734132470853,
+      "is_expected": true
+    },
+    {
+      "event_type": "cart",
+      "row_count": 926516,
+      "ratio": 0.021826689700552883,
+      "is_expected": true
+    },
+    {
+      "event_type": "purchase",
+      "row_count": 742849,
+      "ratio": 0.01749989705236176,
+      "is_expected": true
+    }
+  ],
+  "expected_event_types": [
+    "cart",
+    "purchase",
+    "remove_from_cart",
+    "view"
+  ],
+  "unexpected_event_types": [],
+  "missing_expected_event_types": [
+    "remove_from_cart"
+  ]
+}
