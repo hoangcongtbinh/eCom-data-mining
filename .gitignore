@@ -224,6 +224,7 @@ __marimo__/
 
 # Project Data & Models
 *.csv
+*.parquet
 *.pkl
 data/raw/*
 !data/raw/.gitkeep
