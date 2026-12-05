@@ -87,9 +87,9 @@ def mine_fp_growth_for_cluster(
     if rules_df.empty:
         return []
 
-    # Lọc Lift >= min_lift
+    # Lọc Lift > min_lift (chuẩn DATA_CONTRACT: lift > 1.0)
     if min_lift > 0:
-        rules_df = rules_df[rules_df["lift"] >= min_lift]
+        rules_df = rules_df[rules_df["lift"] > min_lift]
 
     if rules_df.empty:
         return []
@@ -118,10 +118,11 @@ def mine_fp_growth_for_cluster(
 
 def run_fp_growth_pipeline(
     train_sessions: pl.DataFrame,
-    min_support_cat: float = 0.01,
+    products_meta_path: str = "data/processed/products_meta.parquet",
+    min_support_cat: float = 0.005,
     min_confidence_cat: float = 0.1,
-    min_support_item: float = 0.005,
-    min_confidence_item: float = 0.05,
+    min_support_item: float = 0.001,
+    min_confidence_item: float = 0.1,
     top_n_items: int = 500,
 ) -> pl.DataFrame:
     """
@@ -129,12 +130,25 @@ def run_fp_growth_pipeline(
     """
     print("\n--- BẮT ĐẦU NHÁNH 1: FP-GROWTH (ASSOCIATION RULES) THEO TỪNG CỤM ---")
     
-    # Tìm Top-N items phổ biến toàn tập train để giới hạn kích thước bảng nhị phân mức item
+    # Lọc nhóm Frequent Item (eligible_for_training == True) từ products_meta.parquet
+    eligible_items: set[int] | None = None
+    if Path(products_meta_path).exists():
+        meta_df = (
+            pl.scan_parquet(products_meta_path)
+            .select(["product_id", "eligible_for_training", "item_status"])
+            .filter((pl.col("eligible_for_training") == True) | (pl.col("item_status") == "Frequent Item"))
+            .collect()
+        )
+        eligible_items = set(meta_df["product_id"].to_list())
+        print(f"[*] Đã tải {len(eligible_items):,} sản phẩm Frequent Item từ {products_meta_path}.")
+
+    # Tìm Top-N items phổ biến toàn tập train (trong nhóm Frequent Item) để giới hạn bảng nhị phân
     all_items = [
         item
         for basket in train_sessions["items_basket"].to_list()
         if basket is not None
         for item in basket
+        if eligible_items is None or item in eligible_items
     ]
     item_freq = Counter(all_items)
     frequent_items_set = {item for item, _ in item_freq.most_common(top_n_items)}
@@ -265,7 +279,7 @@ def run_fp_growth_pipeline(
 
 def run_sequential_patterns_pipeline(
     train_sessions: pl.DataFrame,
-    min_count: int = 2,
+    min_count: int = 5,
 ) -> pl.DataFrame:
     """
     Thực thi Khai phá chuỗi chuyển tiếp Next-Item Transition Matrix (A -> B) theo từng cụm.
@@ -338,13 +352,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Mine Association Rules and Sequential Patterns by Cluster")
     parser.add_argument("--sessions", type=str, default="data/processed/sessions_baskets.parquet")
     parser.add_argument("--clusters", type=str, default="data/clustering/user_clusters.parquet")
+    parser.add_argument("--meta", type=str, default="data/processed/products_meta.parquet")
     parser.add_argument("--rules-out", type=str, default="data/rules/rules_by_cluster.parquet")
     parser.add_argument("--seq-out", type=str, default="data/rules/seq_patterns_by_cluster.parquet")
-    parser.add_argument("--min-sup-cat", type=float, default=0.01)
+    parser.add_argument("--min-sup-cat", type=float, default=0.005)
     parser.add_argument("--min-conf-cat", type=float, default=0.1)
-    parser.add_argument("--min-sup-item", type=float, default=0.005)
-    parser.add_argument("--min-conf-item", type=float, default=0.05)
-    parser.add_argument("--min-seq-count", type=int, default=2)
+    parser.add_argument("--min-sup-item", type=float, default=0.001)
+    parser.add_argument("--min-conf-item", type=float, default=0.1)
+    parser.add_argument("--min-seq-count", type=int, default=5)
     parser.add_argument("--top-n-items", type=int, default=500)
     args = parser.parse_args()
 
@@ -354,6 +369,7 @@ def main() -> None:
     # 2. Khai phá FP-Growth
     rules_df = run_fp_growth_pipeline(
         train_sessions=train_sessions,
+        products_meta_path=args.meta,
         min_support_cat=args.min_sup_cat,
         min_confidence_cat=args.min_conf_cat,
         min_support_item=args.min_sup_item,
