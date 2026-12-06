@@ -238,3 +238,7 @@ data/rules/*
 data/recs/*
 !data/recs/.gitkeep
 
+
+# Personal tutor Q&A notes
+*tutor_questions*.md
+*codebase_overview*.md
