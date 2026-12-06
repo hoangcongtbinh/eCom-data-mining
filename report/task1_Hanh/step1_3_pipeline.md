@@ -61,9 +61,9 @@ Kết quả:
 
 | Split | Zero | Few-shot | Low | Medium | High |
 |---|---:|---:|---:|---:|---:|
-| Train | 0 | 32,092 | 11,339 | 13,063 | 7,506 |
-| Val | 1,862 | 3,086 | 1,124 | 1,346 | 582 |
-| Test | 1,799 | 3,202 | 1,113 | 1,231 | 655 |
+| Train | 0 | 32,097 | 11,340 | 13,063 | 7,500 |
+| Val | 1,863 | 3,086 | 1,125 | 1,346 | 580 |
+| Test | 1,799 | 3,203 | 1,113 | 1,230 | 655 |
 
 ## 5. Phân nhóm Product
 
@@ -77,17 +77,17 @@ Frequent Item = >=10
 
 | Trạng thái | Số Product |
 |---|---:|
-| Unseen Item | 6,802 |
-| Rare Item | 55,276 |
-| Frequent Item | 13,947 |
+| Unseen Item | 6,838 |
+| Rare Item | 55,119 |
+| Frequent Item | 13,917 |
 
 Target future vẫn chứa các Product ngoài danh mục Frequent:
 
 | Trạng thái Product trong target future | Số dòng interaction |
 |---|---:|
-| Unseen Item | 2,930 |
-| Rare Item | 9,213 |
-| Frequent Item | 37,715 |
+| Unseen Item | 2,947 |
+| Rare Item | 9,184 |
+| Frequent Item | 37,657 |
 
 Do đó, Step 6 có thể báo cáo cả Full-target Evaluation và Warm-item
 Evaluation mà không làm cho metric tăng giả tạo bằng cách xóa đáp án khó.
@@ -96,16 +96,22 @@ Evaluation mà không làm cho metric tăng giả tạo bằng cách xóa đáp 
 
 | File | Số dòng |
 |---|---:|
-| `products_meta.parquet` | 76,025 |
+| `products_meta.parquet` | 75,874 |
 | `users_features.parquet` | 80,000 |
-| `sessions_baskets.parquet` | 192,695 |
-| `interactions_split.parquet` | 631,930 |
+| `sessions_baskets.parquet` | 192,691 |
+| `interactions_split.parquet` | 630,738 |
 
 Các script tái lập:
 
 - `scripts/normalize_raw.py`
 - `scripts/build_step1_3.py`
 - `scripts/verify_step1_3.py`
+
+Phần EDA và trực quan hóa do Hoàng Công hỗ trợ được lưu tại
+`report/step1_3_eda/EDA_REPORT.md`, gồm funnel event, phân bố theo giờ/ngày,
+top category/brand và so sánh `user_session` gốc với sessionization theo ngắt
+>30 phút. Bảng session có số phiên, duration trung bình/P25/P50/P75 và tỷ lệ
+session chỉ có đúng một event.
 
 Lệnh chạy:
 
@@ -125,4 +131,37 @@ Validator đã kiểm tra thành công:
 - Session Val/Test chỉ có observed history.
 - `train_interactions` khớp với tổng interaction của Train.
 - Rare/Unseen Item vẫn tồn tại trong target future.
+
+## 7. Lọc và gắn cờ Bot/Crawler
+
+Raw CSV không bị sửa hoặc xóa. Vì dữ liệu không có User-Agent/IP, rule hiện tại
+là heuristic hành vi bảo thủ:
+
+- User có ít nhất `100` event hợp lệ trong toàn kỳ quan sát.
+- User có trung bình ít nhất `50` event trên mỗi `user_session` gốc.
+- User thỏa rule được gắn `is_bot=true` và
+  `bot_reason=high_events_per_original_session` trong bảng normalized.
+- Bốn bảng bàn giao không chứa các User bị cờ; cờ vẫn được giữ trong normalized
+  để audit và tái lập.
+
+| Chỉ tiêu | Trước lọc | Bị cờ | Sau lọc |
+|---|---:|---:|---:|
+| Event hợp lệ | 42,380,091 | 81,675 | 42,298,416 |
+| User hợp lệ | 3,021,435 | 423 | 3,021,012 |
+
+Tỷ lệ loại lần lượt là `0.1927%` event và `0.0140%` User. Chi tiết nằm trong
+`report/task1_Hanh/bot_filter_summary.md` và
+`report/task1_Hanh/raw_normalization_bot_summary.json`.
+
+Số dòng sau khi chạy lại pipeline:
+
+| File | Số dòng |
+|---|---:|
+| `products_meta.parquet` | 75,874 |
+| `users_features.parquet` | 80,000 |
+| `sessions_baskets.parquet` | 192,691 |
+| `interactions_split.parquet` | 630,738 |
+
+`verify_step1_3.py` đã pass với `errors=[]`, bao gồm kiểm tra không có Bot User
+lọt vào `users_features`.
 

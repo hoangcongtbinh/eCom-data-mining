@@ -47,3 +47,21 @@ source venv/bin/activate  # Trên Linux/macOS
 # Cài đặt các thư viện cần thiết
 pip install -r requirements.txt
 ```
+
+## Chạy và kiểm tra pipeline TV1
+
+Chi tiết bàn giao nằm trong [TEAM_HANDOFF.md](docs/TEAM_HANDOFF.md). Từ thư
+mục gốc project, chạy:
+
+```powershell
+python scripts/normalize_raw.py
+python scripts/build_step1_3.py --max-users 80000 --seed 42 --overwrite
+python scripts/verify_schema.py --stage processed
+python scripts/verify_step1_3.py
+python scripts/qa_downstream.py
+python scripts/repro_check.py
+```
+
+Bốn file Parquet trong `data/processed/` là artifact lớn và không commit lên
+Git; gửi riêng qua kho dữ liệu của nhóm. Quy tắc schema và chống leakage xem
+trong [DATA_CONTRACT.md](docs/DATA_CONTRACT.md).

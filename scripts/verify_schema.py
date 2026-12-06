@@ -1,6 +1,11 @@
 """
 Verify Parquet deliverables against docs/DATA_CONTRACT.md.
 
+The processed-stage schema below is intentionally aligned with the revised
+leakage-aware TV1 Step 1-3 contract, including item-status and history-scope
+columns. Extra columns are allowed for forward-compatible downstream files;
+all listed columns and their exact Polars types are required.
+
 Usage:
     python scripts/verify_schema.py
     python scripts/verify_schema.py --stage processed
@@ -27,6 +32,10 @@ SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
             "total_views": pl.Int64,
             "total_carts": pl.Int64,
             "total_purchases": pl.Int64,
+            "train_interactions": pl.Int64,
+            "train_unique_users": pl.Int64,
+            "item_status": pl.String,
+            "eligible_for_training": pl.Boolean,
         },
     ),
     "users_features": (
@@ -34,8 +43,12 @@ SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
         {
             "user_id": pl.Int64,
             "split": pl.String,
+            "is_active_user": pl.Boolean,
+            "activity_group": pl.String,
+            "has_observed_history": pl.Boolean,
             "recency_days": pl.Float64,
             "frequency_sessions": pl.Int64,
+            "total_sessions": pl.Int64,
             "monetary_total": pl.Float64,
             "total_events": pl.Int64,
             "view_count": pl.Int64,
@@ -44,6 +57,8 @@ SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
             "cart_abandonment_rate": pl.Float64,
             "avg_session_duration_mins": pl.Float64,
             "unique_items_count": pl.Int64,
+            "unique_products": pl.Int64,
+            "unique_categories": pl.Int64,
             "top_category": pl.String,
         },
     ),
@@ -53,6 +68,7 @@ SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
             "session_id": pl.String,
             "user_id": pl.Int64,
             "split": pl.String,
+            "history_scope": pl.String,
             "session_start": pl.Datetime("us", "UTC"),
             "session_end": pl.Datetime("us", "UTC"),
             "duration_seconds": pl.Float64,
@@ -72,6 +88,8 @@ SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
             "interaction_score": pl.Float64,
             "event_counts": pl.Int32,
             "last_event_time": pl.Datetime("us", "UTC"),
+            "item_status": pl.String,
+            "eligible_for_training": pl.Boolean,
         },
     ),
 }
