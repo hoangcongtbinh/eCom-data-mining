@@ -62,10 +62,10 @@ def mine_fp_growth_for_cluster(
     if not baskets or len(baskets) < 5:
         return []
 
-    # One-hot encode transactions
+    # One-hot encode transactions (sparse=True để tiết kiệm RAM)
     te = TransactionEncoder()
-    te_ary = te.fit(baskets).transform(baskets)
-    df_bool = pd.DataFrame(te_ary, columns=te.columns_)
+    te_ary = te.fit(baskets).transform(baskets, sparse=True)
+    df_bool = pd.DataFrame.sparse.from_spmatrix(te_ary, columns=te.columns_)
 
     # 1. Frequent itemsets via FP-Growth
     try:
@@ -121,9 +121,9 @@ def run_fp_growth_pipeline(
     products_meta_path: str = "data/processed/products_meta.parquet",
     min_support_cat: float = 0.005,
     min_confidence_cat: float = 0.1,
-    min_support_item: float = 0.001,
+    min_support_item: float = 0.003,
     min_confidence_item: float = 0.1,
-    top_n_items: int = 500,
+    top_n_items: int = 300,
 ) -> pl.DataFrame:
     """
     Thực thi FP-Growth trên từng cụm ở cả 2 cấp độ: 'category' và 'item'.
@@ -159,7 +159,7 @@ def run_fp_growth_pipeline(
     all_rule_records: list[dict[str, Any]] = []
 
     for cid in cluster_ids:
-        print(f"\n[+] Khai phá luật cho Cluster {cid}...")
+        print(f"\n[+] Khai phá luật cho Cluster {cid}...", flush=True)
         cluster_data = train_sessions.filter(pl.col("cluster_id") == cid)
         
         # 1. Cấp độ Category
@@ -192,7 +192,7 @@ def run_fp_growth_pipeline(
                 min_confidence=0.05,
                 min_lift=1.0,
             )
-        print(f"    - Cụm {cid} [category]: sinh được {len(cat_rules)} luật.")
+        print(f"    - Cụm {cid} [category]: sinh được {len(cat_rules)} luật.", flush=True)
         all_rule_records.extend(cat_rules)
 
         # 2. Cấp độ Item
@@ -222,8 +222,10 @@ def run_fp_growth_pipeline(
                 min_confidence=0.02,
                 min_lift=1.0,
             )
-        print(f"    - Cụm {cid} [item]: sinh được {len(item_rules)} luật.")
+        print(f"    - Cụm {cid} [item]: sinh được {len(item_rules)} luật.", flush=True)
         all_rule_records.extend(item_rules)
+        import gc
+        gc.collect()
 
     if not all_rule_records:
         print("[!] Cảnh báo: Không sinh được luật nào với ngưỡng hiện tại!")
@@ -301,10 +303,11 @@ def run_sequential_patterns_pipeline(
         for seq in sequences:
             if not seq or len(seq) < 2:
                 continue
-            for i in range(len(seq) - 1):
-                src = int(seq[i])
-                tgt = int(seq[i + 1])
-                # Có thể chuyển tiếp sang chính nó hoặc item khác
+            # Giới hạn tối đa 15 item gần nhất để tối ưu tốc độ và bộ nhớ
+            seq_trimmed = seq[-15:] if len(seq) > 15 else seq
+            for i in range(len(seq_trimmed) - 1):
+                src = int(seq_trimmed[i])
+                tgt = int(seq_trimmed[i + 1])
                 pair_counts[(src, tgt)] += 1
                 source_totals[src] += 1
 
@@ -320,7 +323,7 @@ def run_sequential_patterns_pipeline(
                     "count": int(cnt),
                 })
 
-        print(f"    - Cụm {cid}: sinh được {len(cluster_records)} cặp chuyển tiếp (count >= {min_count}).")
+        print(f"    - Cụm {cid}: sinh được {len(cluster_records)} cặp chuyển tiếp (count >= {min_count}).", flush=True)
         all_seq_records.extend(cluster_records)
 
     if not all_seq_records:
@@ -357,10 +360,10 @@ def main() -> None:
     parser.add_argument("--seq-out", type=str, default="data/rules/seq_patterns_by_cluster.parquet")
     parser.add_argument("--min-sup-cat", type=float, default=0.005)
     parser.add_argument("--min-conf-cat", type=float, default=0.1)
-    parser.add_argument("--min-sup-item", type=float, default=0.001)
+    parser.add_argument("--min-sup-item", type=float, default=0.003)
     parser.add_argument("--min-conf-item", type=float, default=0.1)
     parser.add_argument("--min-seq-count", type=int, default=5)
-    parser.add_argument("--top-n-items", type=int, default=500)
+    parser.add_argument("--top-n-items", type=int, default=300)
     args = parser.parse_args()
 
     # 1. Tải dữ liệu lọc Train
