@@ -1,0 +1,302 @@
+{
+  "val": {
+    "overall": {
+      "baseline": {
+        "Precision@10": 0.017038,
+        "Recall@10": 0.09585,
+        "NDCG@10": 0.058189,
+        "HitRate@10": 0.148875,
+        "n_users": 8000
+      },
+      "full_with_step5": {
+        "Precision@10": 0.0201,
+        "Recall@10": 0.106813,
+        "NDCG@10": 0.066389,
+        "HitRate@10": 0.162625,
+        "n_users": 8000
+      }
+    },
+    "by_cluster": {
+      "Cart_Hesitant_Explorers": {
+        "baseline": {
+          "Precision@10": 0.012452,
+          "Recall@10": 0.10488,
+          "NDCG@10": 0.057433,
+          "HitRate@10": 0.120342,
+          "n_users": 5260
+        },
+        "full_with_step5": {
+          "Precision@10": 0.013992,
+          "Recall@10": 0.117237,
+          "NDCG@10": 0.065617,
+          "HitRate@10": 0.135171,
+          "n_users": 5260
+        }
+      },
+      "Casual_Window_Shoppers": {
+        "baseline": {
+          "Precision@10": 0.019839,
+          "Recall@10": 0.044568,
+          "NDCG@10": 0.036921,
+          "HitRate@10": 0.15067,
+          "n_users": 1865
+        },
+        "full_with_step5": {
+          "Precision@10": 0.028472,
+          "Recall@10": 0.065858,
+          "NDCG@10": 0.056638,
+          "HitRate@10": 0.183378,
+          "n_users": 1865
+        }
+      },
+      "Regular_Active_Buyers": {
+        "baseline": {
+          "Precision@10": 0.041439,
+          "Recall@10": 0.193921,
+          "NDCG@10": 0.137636,
+          "HitRate@10": 0.364764,
+          "n_users": 403
+        },
+        "full_with_step5": {
+          "Precision@10": 0.026799,
+          "Recall@10": 0.110577,
+          "NDCG@10": 0.065978,
+          "HitRate@10": 0.225806,
+          "n_users": 403
+        }
+      },
+      "VIP_High_Spenders": {
+        "baseline": {
+          "Precision@10": 0.036229,
+          "Recall@10": 0.114127,
+          "NDCG@10": 0.082812,
+          "HitRate@10": 0.275424,
+          "n_users": 472
+        },
+        "full_with_step5": {
+          "Precision@10": 0.049364,
+          "Recall@10": 0.14926,
+          "NDCG@10": 0.113867,
+          "HitRate@10": 0.332627,
+          "n_users": 472
+        }
+      }
+    },
+    "by_activity": {
+      "cold_start_few_shot": {
+        "baseline": {
+          "Precision@10": 0.013243,
+          "Recall@10": 0.119515,
+          "NDCG@10": 0.065276,
+          "HitRate@10": 0.129618,
+          "n_users": 4629
+        },
+        "full_with_step5": {
+          "Precision@10": 0.014236,
+          "Recall@10": 0.127508,
+          "NDCG@10": 0.069448,
+          "HitRate@10": 0.139123,
+          "n_users": 4629
+        }
+      },
+      "high_activity": {
+        "baseline": {
+          "Precision@10": 0.029302,
+          "Recall@10": 0.025937,
+          "NDCG@10": 0.035891,
+          "HitRate@10": 0.204651,
+          "n_users": 645
+        },
+        "full_with_step5": {
+          "Precision@10": 0.036279,
+          "Recall@10": 0.034234,
+          "NDCG@10": 0.04657,
+          "HitRate@10": 0.212403,
+          "n_users": 645
+        }
+      },
+      "low_activity": {
+        "baseline": {
+          "Precision@10": 0.018326,
+          "Recall@10": 0.088954,
+          "NDCG@10": 0.056727,
+          "HitRate@10": 0.158371,
+          "n_users": 1326
+        },
+        "full_with_step5": {
+          "Precision@10": 0.022021,
+          "Recall@10": 0.105839,
+          "NDCG@10": 0.070549,
+          "HitRate@10": 0.178733,
+          "n_users": 1326
+        }
+      },
+      "medium_activity": {
+        "baseline": {
+          "Precision@10": 0.022714,
+          "Recall@10": 0.056348,
+          "NDCG@10": 0.046411,
+          "HitRate@10": 0.177857,
+          "n_users": 1400
+        },
+        "full_with_step5": {
+          "Precision@10": 0.030214,
+          "Recall@10": 0.072749,
+          "NDCG@10": 0.061463,
+          "HitRate@10": 0.202143,
+          "n_users": 1400
+        }
+      }
+    }
+  },
+  "test": {
+    "overall": {
+      "baseline": {
+        "Precision@10": 0.016813,
+        "Recall@10": 0.090351,
+        "NDCG@10": 0.054952,
+        "HitRate@10": 0.142125,
+        "n_users": 8000
+      },
+      "full_with_step5": {
+        "Precision@10": 0.0199,
+        "Recall@10": 0.099837,
+        "NDCG@10": 0.063274,
+        "HitRate@10": 0.15675,
+        "n_users": 8000
+      }
+    },
+    "by_cluster": {
+      "Cart_Hesitant_Explorers": {
+        "baseline": {
+          "Precision@10": 0.011955,
+          "Recall@10": 0.09917,
+          "NDCG@10": 0.055529,
+          "HitRate@10": 0.114098,
+          "n_users": 5320
+        },
+        "full_with_step5": {
+          "Precision@10": 0.013177,
+          "Recall@10": 0.109445,
+          "NDCG@10": 0.062789,
+          "HitRate@10": 0.125752,
+          "n_users": 5320
+        }
+      },
+      "Casual_Window_Shoppers": {
+        "baseline": {
+          "Precision@10": 0.020151,
+          "Recall@10": 0.043802,
+          "NDCG@10": 0.036402,
+          "HitRate@10": 0.153431,
+          "n_users": 1851
+        },
+        "full_with_step5": {
+          "Precision@10": 0.029876,
+          "Recall@10": 0.062519,
+          "NDCG@10": 0.053099,
+          "HitRate@10": 0.188547,
+          "n_users": 1851
+        }
+      },
+      "Regular_Active_Buyers": {
+        "baseline": {
+          "Precision@10": 0.038765,
+          "Recall@10": 0.158644,
+          "NDCG@10": 0.09983,
+          "HitRate@10": 0.293827,
+          "n_users": 405
+        },
+        "full_with_step5": {
+          "Precision@10": 0.028148,
+          "Recall@10": 0.094226,
+          "NDCG@10": 0.059299,
+          "HitRate@10": 0.214815,
+          "n_users": 405
+        }
+      },
+      "VIP_High_Spenders": {
+        "baseline": {
+          "Precision@10": 0.042217,
+          "Recall@10": 0.117685,
+          "NDCG@10": 0.08583,
+          "HitRate@10": 0.299528,
+          "n_users": 424
+        },
+        "full_with_step5": {
+          "Precision@10": 0.05283,
+          "Recall@10": 0.147561,
+          "NDCG@10": 0.117576,
+          "HitRate@10": 0.351415,
+          "n_users": 424
+        }
+      }
+    },
+    "by_activity": {
+      "cold_start_few_shot": {
+        "baseline": {
+          "Precision@10": 0.012688,
+          "Recall@10": 0.112504,
+          "NDCG@10": 0.062125,
+          "HitRate@10": 0.121499,
+          "n_users": 4642
+        },
+        "full_with_step5": {
+          "Precision@10": 0.01355,
+          "Recall@10": 0.119864,
+          "NDCG@10": 0.067269,
+          "HitRate@10": 0.130332,
+          "n_users": 4642
+        }
+      },
+      "high_activity": {
+        "baseline": {
+          "Precision@10": 0.035549,
+          "Recall@10": 0.029299,
+          "NDCG@10": 0.040579,
+          "HitRate@10": 0.238022,
+          "n_users": 647
+        },
+        "full_with_step5": {
+          "Precision@10": 0.050077,
+          "Recall@10": 0.04166,
+          "NDCG@10": 0.056862,
+          "HitRate@10": 0.270479,
+          "n_users": 647
+        }
+      },
+      "low_activity": {
+        "baseline": {
+          "Precision@10": 0.016521,
+          "Recall@10": 0.074806,
+          "NDCG@10": 0.048731,
+          "HitRate@10": 0.13901,
+          "n_users": 1374
+        },
+        "full_with_step5": {
+          "Precision@10": 0.018559,
+          "Recall@10": 0.084226,
+          "NDCG@10": 0.055887,
+          "HitRate@10": 0.152838,
+          "n_users": 1374
+        }
+      },
+      "medium_activity": {
+        "baseline": {
+          "Precision@10": 0.022364,
+          "Recall@10": 0.058959,
+          "NDCG@10": 0.043395,
+          "HitRate@10": 0.170531,
+          "n_users": 1337
+        },
+        "full_with_step5": {
+          "Precision@10": 0.028721,
+          "Recall@10": 0.074502,
+          "NDCG@10": 0.060098,
+          "HitRate@10": 0.197457,
+          "n_users": 1337
+        }
+      }
+    }
+  }
+}
