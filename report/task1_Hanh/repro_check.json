@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "mode": "processed_stage",
+  "mode": "strict_downstream",
   "checks": [
     {
       "command": "required repository files",
@@ -9,31 +9,31 @@
       "missing": []
     },
     {
-      "command": "C:\\eCom-data-mining\\.venv\\Scripts\\python.exe scripts/verify_schema.py --stage processed",
+      "command": "C:\\Users\\Admin\\miniconda3\\python.exe scripts/verify_schema.py --stage processed",
       "returncode": 0,
       "ok": true,
       "output_tail": "[*] Kiem tra: data/processed/products_meta.parquet\n[OK] HOP LE! data/processed/products_meta.parquet (75,874 dong) dung 100% Data Contract.\n[*] Kiem tra: data/processed/users_features.parquet\n[OK] HOP LE! data/processed/users_features.parquet (80,000 dong) dung 100% Data Contract.\n[*] Kiem tra: data/processed/sessions_baskets.parquet\n[OK] HOP LE! data/processed/sessions_baskets.parquet (192,691 dong) dung 100% Data Contract.\n[*] Kiem tra: data/processed/interactions_split.parquet\n[OK] HOP LE! data/processed/interactions_split.parquet (630,738 dong) dung 100% Data Contract."
     },
     {
-      "command": "C:\\eCom-data-mining\\.venv\\Scripts\\python.exe scripts/verify_step1_3.py --data-dir data/processed --normalized data/processed/events_normalized.parquet",
+      "command": "C:\\Users\\Admin\\miniconda3\\python.exe scripts/verify_step1_3.py --data-dir data/processed --normalized data/processed/events_normalized.parquet",
       "returncode": 0,
       "ok": true,
       "output_tail": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"row_counts\": {\n    \"products_meta\": 75874,\n    \"users_features\": 80000,\n    \"sessions_baskets\": 192691,\n    \"interactions_split\": 630738\n  },\n  \"user_split_counts\": {\n    \"test\": 8000,\n    \"train\": 64000,\n    \"val\": 8000\n  },\n  \"activity_groups\": [\n    {\n      \"split\": \"test\",\n      \"activity_group\": \"cold_start_few_shot\",\n      \"len\": 3203\n    },\n    {\n      \"split\": \"test\",\n      \"activity_group\": \"high_activity\",\n      \"len\": 655\n    },\n    {\n      \"split\": \"test\",\n      \"activity_group\": \"low_activity\",\n      \"len\": 1113\n    },\n    {\n      \"split\": \"test\",\n      \"activity_group\": \"medium_activity\",\n      \"len\": 1230\n    },\n    {\n      \"split\": \"test\",\n      \"activity_group\": \"zero_history\",\n      \"len\": 1799\n    },\n    {\n      \"split\": \"train\",\n      \"activity_group\": \"cold_start_few_shot\",\n      \"len\": 32097\n    },\n    {\n      \"split\": \"train\",\n      \"activity_group\": \"high_activity\",\n      \"len\": 7500\n    },\n    {\n      \"split\": \"train\",\n      \"activity_group\": \"low_activity\",\n      \"len\": 11340\n    },\n    {\n      \"split\": \"train\",\n      \"activity_group\": \"medium_activity\",\n      \"len\": 13063\n    },\n    {\n      \"split\": \"val\",\n      \"activity_group\": \"cold_start_few_shot\",\n      \"len\": 3086\n    },\n    {\n      \"split\": \"val\",\n      \"activity_group\": \"high_activity\",\n      \"len\": 580\n    },\n    {\n      \"split\": \"val\",\n      \"activity_group\": \"low_activity\",\n      \"len\": 1125\n    },\n    {\n      \"split\": \"val\",\n      \"activity_group\": \"medium_activity\",\n      \"len\": 1346\n    },\n    {\n      \"split\": \"val\",\n      \"activity_group\": \"zero_history\",\n      \"len\": 1863\n    }\n  ],\n  \"item_status_counts\": [\n    {\n      \"item_status\": \"Frequent Item\",\n      \"len\": 13917\n    },\n    {\n      \"item_status\": \"Rare Item\",\n      \"len\": 55119\n    },\n    {\n      \"item_status\": \"Unseen Item\",\n      \"len\": 6838\n    }\n  ],\n  \"target_future_item_status_counts\": [\n    {\n      \"item_status\": \"Frequent Item\",\n      \"len\": 37657\n    },\n    {\n      \"item_status\": \"Rare Item\",\n      \"len\": 9184\n    },\n    {\n      \"item_status\": \"Unseen Item\",\n      \"len\": 2947\n    }\n  ]\n}"
     },
     {
-      "command": "C:\\eCom-data-mining\\.venv\\Scripts\\python.exe scripts/qa_downstream.py",
+      "command": "C:\\Users\\Admin\\miniconda3\\python.exe scripts/qa_downstream.py --require-downstream",
       "returncode": 0,
       "ok": true,
-      "output_tail": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [\n    \"Step 4 artifact not available: C:\\\\eCom-data-mining\\\\data\\\\clustering\\\\user_clusters.parquet\",\n    \"Step 6 candidate artifact not available: C:\\\\eCom-data-mining\\\\data\\\\recs\\\\candidates_val_test.parquet\",\n    \"LightGBM feature-independence check is pending Step 4/6 artifacts\"\n  ],\n  \"processed_rows\": {\n    \"users_features\": 80000,\n    \"products_meta\": 75874,\n    \"interactions_split\": 630738\n  },\n  \"clusters\": {\n    \"status\": \"not_available\"\n  },\n  \"candidates\": {\n    \"status\": \"not_available\"\n  },\n  \"lightgbm_features\": {\n    \"status\": \"not_available\"\n  }\n}"
+      "output_tail": "{\n  \"ok\": true,\n  \"errors\": [],\n  \"warnings\": [],\n  \"processed_rows\": {\n    \"users_features\": 80000,\n    \"products_meta\": 75874,\n    \"interactions_split\": 630738\n  },\n  \"clusters\": {\n    \"rows\": 80000,\n    \"status\": \"checked\"\n  },\n  \"candidates\": {\n    \"rows\": 800000,\n    \"status\": \"checked\"\n  },\n  \"lightgbm_features\": {\n    \"feature_count\": 36,\n    \"candidate_rows\": 800000,\n    \"observed_rows\": 87732,\n    \"target_future_rows\": 49788,\n    \"feature_target_independence\": true,\n    \"changed_features\": []\n  }\n}"
     },
     {
-      "command": "C:\\eCom-data-mining\\.venv\\Scripts\\python.exe -m compileall -q scripts src",
+      "command": "C:\\Users\\Admin\\miniconda3\\python.exe -m compileall -q scripts src",
       "returncode": 0,
       "ok": true,
       "output_tail": ""
     },
     {
-      "command": "C:\\eCom-data-mining\\.venv\\Scripts\\python.exe -m pip check",
+      "command": "C:\\Users\\Admin\\miniconda3\\python.exe -m pip check",
       "returncode": 0,
       "ok": true,
       "output_tail": "No broken requirements found."

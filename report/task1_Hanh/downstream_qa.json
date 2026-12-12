@@ -1,23 +1,26 @@
 {
   "ok": true,
   "errors": [],
-  "warnings": [
-    "Step 4 artifact not available: C:\\eCom-data-mining\\data\\clustering\\user_clusters.parquet",
-    "Step 6 candidate artifact not available: C:\\eCom-data-mining\\data\\recs\\candidates_val_test.parquet",
-    "LightGBM feature-independence check is pending Step 4/6 artifacts"
-  ],
+  "warnings": [],
   "processed_rows": {
     "users_features": 80000,
     "products_meta": 75874,
     "interactions_split": 630738
   },
   "clusters": {
-    "status": "not_available"
+    "rows": 80000,
+    "status": "checked"
   },
   "candidates": {
-    "status": "not_available"
+    "rows": 800000,
+    "status": "checked"
   },
   "lightgbm_features": {
-    "status": "not_available"
+    "feature_count": 36,
+    "candidate_rows": 800000,
+    "observed_rows": 87732,
+    "target_future_rows": 49788,
+    "feature_target_independence": true,
+    "changed_features": []
   }
 }
