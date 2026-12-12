@@ -2,10 +2,10 @@
   "ok": true,
   "errors": [],
   "row_counts": {
-    "products_meta": 76025,
+    "products_meta": 75874,
     "users_features": 80000,
-    "sessions_baskets": 192695,
-    "interactions_split": 631930
+    "sessions_baskets": 192691,
+    "interactions_split": 630738
   },
   "user_split_counts": {
     "test": 8000,
@@ -16,7 +16,7 @@
     {
       "split": "test",
       "activity_group": "cold_start_few_shot",
-      "len": 3202
+      "len": 3203
     },
     {
       "split": "test",
@@ -31,7 +31,7 @@
     {
       "split": "test",
       "activity_group": "medium_activity",
-      "len": 1231
+      "len": 1230
     },
     {
       "split": "test",
@@ -41,17 +41,17 @@
     {
       "split": "train",
       "activity_group": "cold_start_few_shot",
-      "len": 32092
+      "len": 32097
     },
     {
       "split": "train",
       "activity_group": "high_activity",
-      "len": 7506
+      "len": 7500
     },
     {
       "split": "train",
       "activity_group": "low_activity",
-      "len": 11339
+      "len": 11340
     },
     {
       "split": "train",
@@ -66,12 +66,12 @@
     {
       "split": "val",
       "activity_group": "high_activity",
-      "len": 582
+      "len": 580
     },
     {
       "split": "val",
       "activity_group": "low_activity",
-      "len": 1124
+      "len": 1125
     },
     {
       "split": "val",
@@ -81,35 +81,35 @@
     {
       "split": "val",
       "activity_group": "zero_history",
-      "len": 1862
+      "len": 1863
     }
   ],
   "item_status_counts": [
     {
       "item_status": "Frequent Item",
-      "len": 13947
+      "len": 13917
     },
     {
       "item_status": "Rare Item",
-      "len": 55276
+      "len": 55119
     },
     {
       "item_status": "Unseen Item",
-      "len": 6802
+      "len": 6838
     }
   ],
   "target_future_item_status_counts": [
     {
       "item_status": "Frequent Item",
-      "len": 37715
+      "len": 37657
     },
     {
       "item_status": "Rare Item",
-      "len": 9213
+      "len": 9184
     },
     {
       "item_status": "Unseen Item",
-      "len": 2930
+      "len": 2947
     }
   ]
 }

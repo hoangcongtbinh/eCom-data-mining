@@ -40,6 +40,17 @@
    - Tập `val` (10% User) & `test` (10% User): Cắt dòng thời gian 70% đầu (`split_part = 'observed_history'`) và 30% cuối (`split_part = 'target_future'`).
    - **Tất cả các mô hình (Clustering, Rule Mining, RecSys Inference, Feature Reranker)** khi chạy trên Val/Test chỉ được phép nhìn thấy `split_part = 'observed_history'`. Phần `target_future` chỉ dùng để chấm điểm (Evaluation).
 
+5. **Bot/Crawler audit:** Raw CSV không bị sửa hoặc xóa. Vì dữ liệu không có
+   User-Agent/IP, pipeline dùng heuristic hành vi bảo thủ: User có ít nhất
+   `100` event hợp lệ và trung bình ít nhất `50` event trên mỗi
+   `user_session` gốc được gắn `is_bot=true` với
+   `bot_reason='high_events_per_original_session'`. Các User bị cờ bị loại
+   khỏi bốn bảng bàn giao Step 1–3, nhưng vẫn được giữ trong bảng normalized
+   để audit.
+
+6. **Bảo toàn dữ liệu đánh giá:** User có ít event vẫn được giữ để đánh giá
+   cold-start. Rare Item và Unseen Item không bị xóa khỏi `target_future`.
+
 ---
 
 ## 2. Chi tiết Schema từng File Parquet
@@ -79,6 +90,30 @@ flowchart TD
 
 ### GIAI ĐOẠN 1: Step 1–3 Deliverables (Người phụ trách: Hải Anh - TV1)
 
+#### 2.0. `data/processed/events_normalized.parquet`
+
+Bảng trung gian sau khi parse và kiểm tra dữ liệu raw. Bảng này không phải
+deliverable chính cho các mô hình, nhưng được giữ lại để audit và tái lập rule
+Bot/Crawler. Raw CSV không bị thay đổi.
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `event_time` | `timestamp[us, UTC]` | Không null | Thời điểm event |
+| `event_type` | `string` | `view`, `cart`, `purchase`, `remove_from_cart` | Loại hành vi |
+| `product_id` | `int64` | Không null | Mã sản phẩm |
+| `category_id` | `int64` | Không null | Mã danh mục |
+| `category_code` | `string` | Không null sau chuẩn hóa; thiếu dùng `unknown` | Danh mục sản phẩm |
+| `brand` | `string` | Không null sau chuẩn hóa; thiếu dùng `unknown` | Thương hiệu |
+| `price` | `float64` | `> 0` | Giá sản phẩm |
+| `user_id` | `int64` | Không null | Mã User |
+| `user_session` | `string` | Có thể null | Session gốc của REES46 |
+| `is_bot` | `boolean` | `true` hoặc `false` | Cờ User bị rule Bot/Crawler gắn cờ |
+| `bot_reason` | `string` | Có thể null | Hiện dùng `high_events_per_original_session` |
+
+Rule hiện tại gắn cờ User nếu có ít nhất `100` event hợp lệ và trung bình ít
+nhất `50` event trên mỗi `user_session` gốc. `build_step1_3.py` loại các User
+có `is_bot=true` trước khi tạo bốn bảng bàn giao.
+
 #### 2.1. `data/processed/products_meta.parquet`
 Bảng thông tin thuộc tính sản phẩm và thống kê tổng hợp toàn sàn trong tháng 10.
 * **Số dòng dự kiến:** ~50,000 – 150,000 items.
@@ -94,6 +129,10 @@ Bảng thông tin thuộc tính sản phẩm và thống kê tổng hợp toàn 
 | `total_views` | `int64` | $\ge 0$ | Tổng lượt xem trong tập Train |
 | `total_carts` | `int64` | $\ge 0$ | Tổng lượt thêm giỏ trong tập Train |
 | `total_purchases` | `int64` | $\ge 0$ | Tổng lượt mua thành công trong tập Train |
+| `train_interactions` | `int64` | $\ge 0$ | Tổng event `view/cart/purchase` của Product trong Train |
+| `train_unique_users` | `int64` | $\ge 0$ | Số User khác nhau tương tác với Product trong Train |
+| `item_status` | `string` | `Unseen Item`, `Rare Item`, `Frequent Item` | Phân nhóm theo `train_interactions`: 0, 1–9, hoặc ≥10 |
+| `eligible_for_training` | `boolean` | `train_interactions >= 10` | Product đủ điều kiện cho catalog huấn luyện CF/ALS chính |
 
 ---
 
@@ -109,22 +148,30 @@ Bảng vector đặc trưng cấp độ User phục vụ gom cụm RFM (Step 4) 
 | :--- | :--- | :--- | :--- |
 | `user_id` | `int64` | `PK`, không null | Mã định danh khách hàng |
 | `split` | `string` | `'train'`, `'val'`, `'test'` | Nhóm phân chia (tỉ lệ 80 / 10 / 10) |
+| `is_active_user` | `boolean` | `total_events >= 5` | Cờ Active User tính trên lịch sử được phép sử dụng |
+| `activity_group` | `string` | `zero_history`, `cold_start_few_shot`, `low_activity`, `medium_activity`, `high_activity` | Nhóm mức độ hoạt động |
+| `has_observed_history` | `boolean` | `total_events > 0` | User có lịch sử được phép sử dụng hay không |
 | `recency_days` | `float64` | $\ge 0$ (vd: `3.5`) | Số ngày kể từ sự kiện cuối cùng đến ngày cuối kỳ quan sát |
-| `frequency_sessions` | `int64` | $\ge 1$ (vd: `6`) | Tổng số phiên tương tác đã phát sinh |
+| `frequency_sessions` | `int64` | $\ge 0$ (vd: `6`) | Tổng số session trong lịch sử được phép |
+| `total_sessions` | `int64` | $\ge 0$ | Alias số session phục vụ pipeline downstream |
 | `monetary_total` | `float64` | $\ge 0$ (vd: `1250.00`) | Tổng giá trị đơn hàng đã mua (USD) |
-| `total_events` | `int64` | $\ge 5$ (đã lọc Active User) | Tổng số sự kiện (`view` + `cart` + `purchase`) |
+| `total_events` | `int64` | $\ge 0$ | Tổng số event trong lịch sử được phép (`view` + `cart` + `purchase`) |
 | `view_count` | `int64` | $\ge 0$ | Tổng số lượt view |
 | `cart_count` | `int64` | $\ge 0$ | Tổng số lượt add to cart |
 | `purchase_count` | `int64` | $\ge 0$ | Tổng số lượt purchase |
 | `cart_abandonment_rate`| `float64` | $0.0 \rightarrow 1.0$ | Tỉ lệ bỏ giỏ: `(cart_count - purchase_count) / max(cart_count, 1)` |
 | `avg_session_duration_mins` | `float64` | $\ge 0$ | Thời lượng trung bình mỗi phiên (phút) |
-| `unique_items_count`| `int64` | $\ge 1$ | Số lượng sản phẩm phân biệt mà user đã tương tác |
+| `unique_items_count`| `int64` | $\ge 0$ | Số lượng sản phẩm phân biệt mà User đã tương tác |
+| `unique_products` | `int64` | $\ge 0$ | Alias của `unique_items_count` |
+| `unique_categories` | `int64` | $\ge 0$ | Số Category phân biệt mà User đã tương tác |
 | `top_category` | `string` | Vd: `'electronics.smartphone'` | Ngành hàng user tương tác nhiều nhất |
 
 ---
 
 #### 2.3. `data/processed/sessions_baskets.parquet`
-Bảng giỏ hàng và chuỗi hành vi theo từng phiên (sau khi đã Sessionize ngắt phiên > 30 phút).
+Bảng giỏ hàng và chuỗi hành vi theo từng phiên. Session mới được tạo khi
+khoảng cách giữa hai event liên tiếp của cùng User **lớn hơn 30 phút**; không
+có nghĩa mọi session đều dài hơn 30 phút.
 * **Số dòng dự kiến:** ~200,000 – 600,000 phiên.
 * **Được dùng bởi:** Step 5 (Huy Hoàng) để chạy FP-Growth và Sequential Pattern.
 
@@ -133,6 +180,7 @@ Bảng giỏ hàng và chuỗi hành vi theo từng phiên (sau khi đã Session
 | `session_id` | `string` | `PK`, format: `{user_id}_{sess_idx}` | Mã định danh phiên mới tái định nghĩa |
 | `user_id` | `int64` | `FK` trỏ vào `users_features` | Mã định danh khách hàng |
 | `split` | `string` | `'train'`, `'val'`, `'test'` | Kế thừa từ `users_features.split` |
+| `history_scope` | `string` | Train = `full`; Val/Test = `observed_history` | Phạm vi lịch sử được phép dùng để tạo session |
 | `session_start` | `timestamp` | UTC | Thời điểm bắt đầu phiên |
 | `session_end` | `timestamp` | UTC | Thời điểm kết thúc phiên |
 | `duration_seconds` | `float64` | $\ge 0$ | Thời lượng phiên tính bằng giây |
@@ -157,6 +205,12 @@ Bảng ma trận tương tác User-Item tính điểm Implicit Feedback.
 | `interaction_score` | `float64` | $> 0$ (vd: `1.0`, `3.5`, `5.0`) | Điểm tổng hợp hành vi:<br>`view`=1.0, `cart`=2.5, `purchase`=5.0 (nếu tương tác nhiều lần: cộng dồn và log-normalize hoặc chặn trần = 10.0) |
 | `event_counts` | `int32` | $\ge 1$ | Tổng số lần chạm giữa User và Item này trong kỳ quan sát |
 | `last_event_time` | `timestamp` | UTC | Thời điểm tương tác gần nhất giữa User và Item này |
+| `item_status` | `string` | `Unseen Item`, `Rare Item`, `Frequent Item` | Trạng thái Product xác định chỉ từ thống kê Train |
+| `eligible_for_training` | `boolean` | `train_interactions >= 10` | Product có đủ Train interaction cho CF/ALS chính |
+
+`target_future` phải được giữ nguyên, bao gồm cả Rare Item và Unseen Item.
+Không được dùng các cột target future để tạo feature hoặc để loại đáp án đánh
+giá. Có thể báo cáo riêng Full-target Evaluation và Warm-item Evaluation.
 
 ---
 
@@ -271,52 +325,23 @@ Bảng tổng hợp điểm số Benchmark của tất cả các mô hình.
 
 ## 3. Mã Kiểm Tra Tính Hợp Lệ Của Schema (Schema Validation Script)
 
-Mỗi thành viên trước khi nộp file `.parquet` hoặc commit PR phải chạy script kiểm tra nhanh sau đây để đảm bảo không vi phạm hợp đồng dữ liệu:
+Mỗi thành viên trước khi nộp file `.parquet` hoặc commit PR phải chạy validator
+canonical trong repository. Validator kiểm tra đủ các cột và kiểu dữ liệu của
+contract hiện tại; các cột phụ được phép để tương thích về sau.
 
-```python
-# scripts/verify_schema.py
-import polars as pl
-import sys
+```powershell
+# Kiểm tra bốn bảng Step 1–3
+python scripts/verify_schema.py --stage processed
 
-def verify_file(filepath: str, required_cols: dict[str, pl.DataType]):
-    print(f"[*] Đang kiểm tra: {filepath}")
-    try:
-        df = pl.scan_parquet(filepath)
-        schema = df.collect_schema()
-    except Exception as e:
-        print(f"[ERROR] Khong the doc file {filepath}: {e}")
-        return False
+# Kiểm tra thêm các bảng Step 4–6 nếu đã được bàn giao
+python scripts/verify_schema.py --stage all
+```
 
-    missing_cols = []
-    type_mismatches = []
-    for col, expected_type in required_cols.items():
-        if col not in schema:
-            missing_cols.append(col)
-        elif schema[col] != expected_type:
-            type_mismatches.append(f"{col} (mong doi: {expected_type}, thuc te: {schema[col]})")
+Ngoài schema, cần chạy `scripts/verify_step1_3.py` để kiểm tra khóa duy nhất,
+foreign key, split, leakage, item status và việc Bot User không lọt vào output:
 
-    if missing_cols:
-        print(f"[ERROR] Thieu cac cot: {missing_cols}")
-    if type_mismatches:
-        print(f"[ERROR] Sai kieu du lieu: {type_mismatches}")
-
-    if not missing_cols and not type_mismatches:
-        print(f"[OK] HOP LE! File {filepath} dung 100% Data Contract.")
-        return True
-    return False
-
-if __name__ == "__main__":
-    # Ví dụ kiểm tra products_meta.parquet
-    verify_file(
-        "data/processed/products_meta.parquet",
-        {
-            "product_id": pl.Int64,
-            "category_id": pl.Int64,
-            "category_code": pl.String,
-            "brand": pl.String,
-            "price": pl.Float64,
-        }
-    )
+```powershell
+python scripts/verify_step1_3.py
 ```
 
 ---

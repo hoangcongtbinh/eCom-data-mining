@@ -1,0 +1,88 @@
+{
+  "pipeline": "TV1 Step 1-3 revised leakage-aware pipeline",
+  "normalized_input": "C:\\eCom-data-mining\\data\\processed\\events_normalized_bot.parquet",
+  "output_dir": "C:\\eCom-data-mining\\data\\processed\\bot_smoke",
+  "policy": {
+    "invalid_rows_only_at_normalization": true,
+    "bot_filter_applied": true,
+    "bot_filter_scope": "exclude users flagged in normalized audit table",
+    "bot_flags_retained_in_normalized_input": true,
+    "low_activity_users_retained": true,
+    "rare_and_unseen_items_retained": true,
+    "active_user_threshold": 5,
+    "active_user_scope": "full train history; observed history for val/test",
+    "item_status_scope": "train only",
+    "target_future_preserved": true,
+    "target_definition": "all scored valid interactions (view/cart/purchase)",
+    "session_gap_seconds": 1800,
+    "val_test_single_event_policy": "zero observed history; event remains target_future",
+    "same_timestamp_tie_break": "event_time, event_type order, product_id, category_id, user_session",
+    "temporal_evaluation_note": "Primary split is user-disjoint offline evaluation; a global temporal split is an optional extension."
+  },
+  "split": {
+    "all_valid_users_before_sampling": 3021012,
+    "selected_users": 5000,
+    "sample_limit": 5000,
+    "seed": 42,
+    "split_user_counts": {
+      "train": 4000,
+      "val": 500,
+      "test": 500
+    },
+    "sampling_note": "Sampling and splitting use only user_id hash order; event counts are not used, so future behavior cannot affect membership."
+  },
+  "row_counts": {
+    "normalized_rows_before_bot_filter": 42380091,
+    "bot_event_rows_excluded": 81675,
+    "normalized_users_before_bot_filter": 3021435,
+    "events_after_user_selection": 71248,
+    "products_meta": 16297,
+    "users_features": 5000,
+    "sessions_baskets": 12256,
+    "interactions_split": 38881
+  },
+  "split_user_counts": {
+    "train": 4000,
+    "val": 500,
+    "test": 500
+  },
+  "activity_group_counts": {
+    "train": {
+      "zero_history": 0,
+      "cold_start_few_shot": 2041,
+      "low_activity": 681,
+      "medium_activity": 809,
+      "high_activity": 469
+    },
+    "val": {
+      "zero_history": 98,
+      "cold_start_few_shot": 220,
+      "low_activity": 68,
+      "medium_activity": 75,
+      "high_activity": 39
+    },
+    "test": {
+      "zero_history": 118,
+      "cold_start_few_shot": 197,
+      "low_activity": 67,
+      "medium_activity": 79,
+      "high_activity": 39
+    }
+  },
+  "item_status_counts": {
+    "Unseen Item": 2338,
+    "Rare Item": 13010,
+    "Frequent Item": 949
+  },
+  "target_future_item_status_rows": {
+    "Unseen Item": 896,
+    "Rare Item": 1110,
+    "Frequent Item": 1117
+  },
+  "outputs": {
+    "products_meta": "C:\\eCom-data-mining\\data\\processed\\bot_smoke\\products_meta.parquet",
+    "users_features": "C:\\eCom-data-mining\\data\\processed\\bot_smoke\\users_features.parquet",
+    "sessions_baskets": "C:\\eCom-data-mining\\data\\processed\\bot_smoke\\sessions_baskets.parquet",
+    "interactions_split": "C:\\eCom-data-mining\\data\\processed\\bot_smoke\\interactions_split.parquet"
+  }
+}
