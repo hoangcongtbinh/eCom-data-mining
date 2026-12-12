@@ -84,7 +84,10 @@ def _fail(errors: list[str], message: str) -> None:
     errors.append(message)
 
 
-def validate(data_dir: Path) -> dict[str, Any]:
+def validate(
+    data_dir: Path,
+    normalized_path: Path | None = Path("data/processed/events_normalized.parquet"),
+) -> dict[str, Any]:
     errors: list[str] = []
     frames: dict[str, pl.DataFrame] = {}
     for name, filename in REQUIRED_FILES.items():
@@ -105,6 +108,29 @@ def validate(data_dir: Path) -> dict[str, Any]:
     users = frames["users_features"]
     sessions = frames["sessions_baskets"]
     interactions = frames["interactions_split"]
+
+    # The normalized audit table is optional for callers validating a copied
+    # four-file release, but when present it must prove that flagged bot users
+    # did not enter the modeling outputs.
+    if normalized_path is not None and normalized_path.is_file():
+        normalized_schema = set(pl.scan_parquet(normalized_path).collect_schema().names())
+        if "is_bot" not in normalized_schema:
+            _fail(errors, "normalized events are missing required is_bot audit column")
+        else:
+            bot_users = set(
+                pl.read_parquet(normalized_path)
+                .filter(pl.col("is_bot"))
+                .get_column("user_id")
+                .unique()
+                .to_list()
+            )
+            output_users = set(users["user_id"].to_list())
+            leaked_bot_users = output_users & bot_users
+            if leaked_bot_users:
+                _fail(
+                    errors,
+                    f"users_features contains {len(leaked_bot_users)} user(s) flagged as bot",
+                )
 
     if products["product_id"].n_unique() != products.height:
         _fail(errors, "products_meta.product_id is not unique")
@@ -254,12 +280,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("data/processed"))
     parser.add_argument(
+        "--normalized",
+        type=Path,
+        default=Path("data/processed/events_normalized.parquet"),
+        help="Normalized audit Parquet used to verify bot exclusion; pass an empty path to skip.",
+    )
+    parser.add_argument(
         "--json",
         type=Path,
         default=Path("report/task1_Hanh/step1_3_validation.json"),
     )
     args = parser.parse_args()
-    result = validate(args.data_dir)
+    result = validate(args.data_dir, args.normalized)
     args.json.parent.mkdir(parents=True, exist_ok=True)
     args.json.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

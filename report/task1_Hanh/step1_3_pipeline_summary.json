@@ -4,6 +4,9 @@
   "output_dir": "C:\\eCom-data-mining\\data\\processed",
   "policy": {
     "invalid_rows_only_at_normalization": true,
+    "bot_filter_applied": true,
+    "bot_filter_scope": "exclude users flagged in normalized audit table",
+    "bot_flags_retained_in_normalized_input": true,
     "low_activity_users_retained": true,
     "rare_and_unseen_items_retained": true,
     "active_user_threshold": 5,
@@ -17,7 +20,7 @@
     "temporal_evaluation_note": "Primary split is user-disjoint offline evaluation; a global temporal split is an optional extension."
   },
   "split": {
-    "all_valid_users_before_sampling": 3021435,
+    "all_valid_users_before_sampling": 3021012,
     "selected_users": 80000,
     "sample_limit": 80000,
     "seed": 42,
@@ -29,11 +32,14 @@
     "sampling_note": "Sampling and splitting use only user_id hash order; event counts are not used, so future behavior cannot affect membership."
   },
   "row_counts": {
-    "events_after_user_selection": 1133716,
-    "products_meta": 76025,
+    "normalized_rows_before_bot_filter": 42380091,
+    "bot_event_rows_excluded": 81675,
+    "normalized_users_before_bot_filter": 3021435,
+    "events_after_user_selection": 1131514,
+    "products_meta": 75874,
     "users_features": 80000,
-    "sessions_baskets": 192695,
-    "interactions_split": 631930
+    "sessions_baskets": 192691,
+    "interactions_split": 630738
   },
   "split_user_counts": {
     "train": 64000,
@@ -43,35 +49,35 @@
   "activity_group_counts": {
     "train": {
       "zero_history": 0,
-      "cold_start_few_shot": 32092,
-      "low_activity": 11339,
+      "cold_start_few_shot": 32097,
+      "low_activity": 11340,
       "medium_activity": 13063,
-      "high_activity": 7506
+      "high_activity": 7500
     },
     "val": {
-      "zero_history": 1862,
+      "zero_history": 1863,
       "cold_start_few_shot": 3086,
-      "low_activity": 1124,
+      "low_activity": 1125,
       "medium_activity": 1346,
-      "high_activity": 582
+      "high_activity": 580
     },
     "test": {
       "zero_history": 1799,
-      "cold_start_few_shot": 3202,
+      "cold_start_few_shot": 3203,
       "low_activity": 1113,
-      "medium_activity": 1231,
+      "medium_activity": 1230,
       "high_activity": 655
     }
   },
   "item_status_counts": {
-    "Unseen Item": 6802,
-    "Rare Item": 55276,
-    "Frequent Item": 13947
+    "Unseen Item": 6838,
+    "Rare Item": 55119,
+    "Frequent Item": 13917
   },
   "target_future_item_status_rows": {
-    "Unseen Item": 2930,
-    "Rare Item": 9213,
-    "Frequent Item": 37715
+    "Unseen Item": 2947,
+    "Rare Item": 9184,
+    "Frequent Item": 37657
   },
   "outputs": {
     "products_meta": "C:\\eCom-data-mining\\data\\processed\\products_meta.parquet",

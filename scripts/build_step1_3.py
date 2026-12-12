@@ -2,8 +2,9 @@
 
 The pipeline intentionally separates three concerns:
 
-1. ``events_normalized.parquet`` contains every valid event.  Low-activity
-   users and rare/unseen products are not deleted here.
+1. ``events_normalized.parquet`` contains every valid event plus Bot/Crawler
+   audit flags. Low-activity users and rare/unseen products are not deleted
+   here; flagged bot users are excluded from modeling outputs.
 2. User splitting happens before activity labels and item eligibility are
    calculated.  Validation and test activity is based only on observed
    history.
@@ -35,6 +36,7 @@ REQUIRED_EVENT_COLUMNS = {
     "price",
     "user_id",
     "user_session",
+    "is_bot",
 }
 EVENT_TYPES = {"view", "cart", "purchase", "remove_from_cart"}
 SCORED_EVENT_TYPES = {"view", "cart", "purchase"}
@@ -73,7 +75,12 @@ def load_events(path: Path) -> pl.LazyFrame:
     if missing:
         raise ValueError(f"Missing normalized event columns: {missing}")
 
-    return lf.select(sorted(REQUIRED_EVENT_COLUMNS))
+    # Bot flags are created during normalization from valid full-period
+    # behavior. Keep the audit rows in normalized Parquet, but do not allow
+    # flagged users into Step 1-3 modeling outputs.
+    return lf.filter(~pl.col("is_bot").fill_null(False)).select(
+        sorted(REQUIRED_EVENT_COLUMNS - {"is_bot"})
+    )
 
 
 def assign_users(
@@ -588,6 +595,22 @@ def build_pipeline(
     seed: int,
     overwrite: bool,
 ) -> dict[str, Any]:
+    normalized_audit = pl.scan_parquet(normalized_path)
+    normalized_schema = set(normalized_audit.collect_schema().names())
+    if "is_bot" not in normalized_schema:
+        raise ValueError(
+            "Normalized events must contain is_bot. Re-run scripts/normalize_raw.py first."
+        )
+    bot_audit = _collect(
+        normalized_audit.select(
+            [
+                pl.len().alias("normalized_rows"),
+                pl.col("is_bot").cast(pl.Int64).sum().alias("bot_event_rows"),
+                pl.col("user_id").n_unique().alias("normalized_users"),
+            ]
+        )
+    ).row(0, named=True)
+
     events_lf = load_events(normalized_path)
     assignments, split_summary = assign_users(
         events_lf, max_users=max_users, seed=seed
@@ -645,6 +668,9 @@ def build_pipeline(
         "output_dir": str(output_dir.resolve()),
         "policy": {
             "invalid_rows_only_at_normalization": True,
+            "bot_filter_applied": True,
+            "bot_filter_scope": "exclude users flagged in normalized audit table",
+            "bot_flags_retained_in_normalized_input": True,
             "low_activity_users_retained": True,
             "rare_and_unseen_items_retained": True,
             "active_user_threshold": ACTIVE_EVENT_THRESHOLD,
@@ -661,6 +687,9 @@ def build_pipeline(
         },
         "split": split_summary,
         "row_counts": {
+            "normalized_rows_before_bot_filter": int(bot_audit["normalized_rows"]),
+            "bot_event_rows_excluded": int(bot_audit["bot_event_rows"]),
+            "normalized_users_before_bot_filter": int(bot_audit["normalized_users"]),
             "events_after_user_selection": events.height,
             "products_meta": products.height,
             "users_features": users.height,

@@ -19,13 +19,33 @@ Các file Parquet dùng kiểu Apache Parquet và được nén bằng Zstandard
 
 ### 2.1. Làm sạch
 
-Step 1 chỉ loại các dòng thực sự lỗi hoặc không hợp lệ:
+Step 1 chỉ loại các dòng thực sự lỗi hoặc không hợp lệ khỏi dữ liệu chuẩn hóa:
 
 - Thiếu hoặc không parse được `event_time`, `user_id`, `product_id`, `category_id`.
 - `event_type` không thuộc `view`, `cart`, `purchase`, `remove_from_cart`.
 - `price` không parse được hoặc `price <= 0`.
 
 User ít event và Product ít interaction **không bị xóa khỏi dữ liệu sạch**. `category_code` và `brand` thiếu được chuẩn hóa thành `unknown`.
+
+### 2.1.1. Cờ Bot/Crawler
+
+Raw REES46 không có User-Agent hoặc IP, vì vậy pipeline dùng heuristic hành vi
+bảo thủ và có thể tái lập:
+
+- User có ít nhất `100` event hợp lệ trong toàn kỳ quan sát; và
+- trung bình ít nhất `50` event trên mỗi `user_session` gốc.
+
+Các dòng hợp lệ vẫn được giữ trong `events_normalized.parquet` cùng hai cột audit:
+
+| Cột | Kiểu | Ý nghĩa |
+|---|---|---|
+| `is_bot` | `Boolean` | User có bị rule Bot/Crawler gắn cờ hay không |
+| `bot_reason` | `String` nullable | Lý do gắn cờ, hiện là `high_events_per_original_session` |
+
+Dữ liệu raw không bị sửa hoặc xóa. `build_step1_3.py` loại toàn bộ User có
+`is_bot=true` khỏi bốn bảng bàn giao; các cờ vẫn được giữ trong bảng normalized
+để audit. Thống kê trước/sau lọc nằm tại
+`report/task1_Hanh/bot_filter_summary.md` và JSON normalization summary.
 
 ### 2.2. Chia User
 
@@ -187,8 +207,20 @@ print(users.head())
 Tạo lại dữ liệu TV1:
 
 ```powershell
+python scripts/normalize_raw.py
 python scripts/build_step1_3.py --max-users 80000 --seed 42 --overwrite
 ```
 
 Các bảng hiện tại được tạo bởi `scripts/build_step1_3.py`; báo cáo và thống kê chạy gần nhất nằm trong `report/task1_Hanh/`.
+
+EDA trực quan hỗ trợ kiểm chứng Step 1–3 nằm trong
+`report/step1_3_eda/EDA_REPORT.md` và được tạo lại bằng:
+
+```powershell
+python scripts/eda_step1_3.py
+```
+
+Báo cáo session gồm số phiên, duration trung bình và các phân vị P25/P50/P75,
+cùng tỷ lệ session chỉ có đúng một event cho cả `user_session` gốc và
+sessionization của TV1.
 
