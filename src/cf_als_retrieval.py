@@ -17,12 +17,25 @@ Weeks 11-14 deliverable:
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import implicit
 import numpy as np
 import polars as pl
 from scipy import sparse
+
+# Make `src.*` importable both via `python -m src.cf_als_retrieval` and
+# `python src/cf_als_retrieval.py` (the latter used to raise ModuleNotFoundError,
+# which was silently swallowed and zeroed every rule_boost_score).
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.rule_scorer import score_candidates_by_rules  # noqa: E402
+
+DEFAULT_RULES_PATH = "data/rules/rules_by_cluster.parquet"
+DEFAULT_SEQ_PATH = "data/rules/seq_patterns_by_cluster.parquet"
 
 
 def build_interaction_matrices(
@@ -34,14 +47,35 @@ def build_interaction_matrices(
     np.ndarray,
     pl.DataFrame,
 ]:
-    """Load interactions_split.parquet and build the Train CSR matrix + item index maps."""
+    """Load interactions_split.parquet and build the Train CSR matrix + item index maps.
+
+    Per DATA_CONTRACT.md §2.4 / §2.6, the CF/ALS catalog only contains items with
+    `eligible_for_training == True` (train_interactions >= 10). Rare/Unseen items
+    are excluded from the matrix (and therefore never recommended), but they stay
+    in `target_future`, so evaluation is not altered.
+    """
     df = pl.read_parquet(interactions_path)
 
-    train_df = df.filter(
+    if "eligible_for_training" not in df.columns:
+        raise ValueError(
+            f"{interactions_path} has no 'eligible_for_training' column. "
+            "Rebuild it with scripts/build_step1_3.py (current DATA_CONTRACT.md)."
+        )
+
+    train_all = df.filter(
         (pl.col("split") == "train") & (pl.col("split_part") == "full")
     )
+    train_df = train_all.filter(pl.col("eligible_for_training"))
     if train_df.is_empty():
-        raise ValueError("No training rows found (split='train', split_part='full').")
+        raise ValueError(
+            "No eligible training rows found "
+            "(split='train', split_part='full', eligible_for_training=True)."
+        )
+    print(
+        f"[Catalog] eligible items: {train_df['product_id'].n_unique():,} / "
+        f"{train_all['product_id'].n_unique():,} train items "
+        f"({train_df.height:,} / {train_all.height:,} train interactions)"
+    )
 
     train_users = train_df["user_id"].unique().sort().to_numpy()
     train_items = train_df["product_id"].unique().sort().to_numpy()
@@ -145,21 +179,35 @@ def safe_rule_boost(
     candidate_items: list[int],
     cluster_id: int | None,
 ) -> dict[int, float]:
-    """Call TV3's src.rule_scorer.score_candidates_by_rules if available."""
+    """Call TV3's src.rule_scorer.score_candidates_by_rules.
+
+    Returns 0.0 only when the user has no cluster (expected, e.g. no clusters file).
+    Any error raised by the rule scorer propagates instead of being swallowed, so a
+    broken import or a corrupt rules file can no longer silently zero the boost.
+    """
     if cluster_id is None or not candidate_items:
         return {int(pid): 0.0 for pid in candidate_items}
-    try:
-        from src.rule_scorer import score_candidates_by_rules  # type: ignore
+    raw = score_candidates_by_rules(
+        observed_items=observed_items,
+        candidate_items=candidate_items,
+        cluster_id=int(cluster_id),
+    )
+    return {int(pid): float(raw.get(int(pid), 0.0)) for pid in candidate_items}
 
-        raw = score_candidates_by_rules(
-            observed_items=observed_items,
-            candidate_items=candidate_items,
-            cluster_id=int(cluster_id),
+
+def check_rule_inputs(user_clusters: dict[int, int]) -> None:
+    """Warn loudly (not silently) when rule boost will be all zeros."""
+    missing = [p for p in (DEFAULT_RULES_PATH, DEFAULT_SEQ_PATH) if not Path(p).exists()]
+    if not user_clusters:
+        print(
+            "[WARNING] user_clusters.parquet not found or empty -> every "
+            "rule_boost_score will be 0.0 (no cluster_id per user)."
         )
-        return {int(pid): float(raw.get(int(pid), 0.0)) for pid in candidate_items}
-    except Exception:
-        # shortcut: returns 0.0 until TV3's src/rule_scorer.py and rules_by_cluster.parquet are merged
-        return {int(pid): 0.0 for pid in candidate_items}
+    if missing:
+        print(
+            f"[WARNING] Missing rule files {missing} -> rule_boost_score will be 0.0. "
+            "Run `python -m src.mine_rules` (TV3) first."
+        )
 
 
 class PopularityModel:
@@ -270,6 +318,24 @@ class ALSFoldInModel:
         )
         return np.asarray(item_ids, dtype=np.int32), np.asarray(scores, dtype=np.float32)
 
+    def score_items(
+        self,
+        user_row: sparse.csr_matrix,
+        item_indices: list[int] | np.ndarray,
+    ) -> np.ndarray:
+        """Fold-in ALS score for an arbitrary list of items (not just the ALS Top-N).
+
+        Uses the same fold-in user vector as `recommend_fold_in`
+        (`recalculate_user`), so scores are on the same scale for every candidate,
+        including items that only came from Item-CF or the popularity top-up.
+        """
+        item_indices = np.asarray(item_indices, dtype=np.int64)
+        if item_indices.size == 0:
+            return np.array([], dtype=np.float64)
+        user_vec = np.asarray(self.model.recalculate_user(0, user_row)).ravel()
+        item_factors = np.asarray(self.model.item_factors)
+        return (item_factors[item_indices] @ user_vec).astype(np.float64)
+
 
 def _minmax_norm(arr: np.ndarray) -> np.ndarray:
     if len(arr) == 0:
@@ -307,9 +373,15 @@ class HybridRetriever:
         cluster_id: int | None = None,
         top_n: int = 50,
     ) -> list[dict]:
-        """Return up to `top_n` candidate dicts with component and hybrid scores."""
+        """Return up to `top_n` candidate dicts with component and hybrid scores.
+
+        Every hybrid_score lies in [0, 1] and is min-max normalised *per user*
+        over that user's own candidate list, for both warm and cold-start users,
+        so the scale is consistent across the two groups.
+        """
         if user_row.nnz == 0:
             pop_idx, pop_scores = self.popularity.recommend(user_row, N=top_n)
+            pop_norm = _minmax_norm(np.asarray(pop_scores, dtype=np.float64))
             return [
                 {
                     "product_id": int(self.idx_to_item[idx]),
@@ -319,15 +391,14 @@ class HybridRetriever:
                     "hybrid_score": float(sc),
                     "is_cold_start": True,
                 }
-                for idx, sc in zip(pop_idx, pop_scores)
+                for idx, sc in zip(pop_idx, pop_norm)
             ]
 
         pool_k = min(max(top_n * 2, 100), len(self.idx_to_item))
         cf_all = self.item_cf.score_all(user_row, filter_already_liked_items=True)
         cf_idx, _ = self.item_cf.recommend(user_row, N=pool_k)
-        als_idx, als_scores = self.als.recommend_fold_in(user_row, N=pool_k)
+        als_idx, _ = self.als.recommend_fold_in(user_row, N=pool_k)
 
-        als_map = {int(i): float(s) for i, s in zip(als_idx, als_scores)}
         cand_indices = list(dict.fromkeys(als_idx.tolist() + cf_idx.tolist()))
 
         # Top up with Popularity if candidate pool is smaller than top_n
@@ -349,7 +420,8 @@ class HybridRetriever:
             [max(0.0, float(cf_all[i])) if np.isfinite(cf_all[i]) else 0.0 for i in cand_indices],
             dtype=np.float64,
         )
-        raw_als = np.array([als_map.get(i, 0.0) for i in cand_indices], dtype=np.float64)
+        # Real fold-in ALS score for every candidate (no 0.0 default for CF-only items).
+        raw_als = self.als.score_items(user_row, cand_indices)
         raw_rule = np.array([rule_map.get(pid, 0.0) for pid in cand_pids], dtype=np.float64)
 
         hybrid = (
@@ -481,7 +553,9 @@ def export_candidates_val_test(
     cand_df = pl.DataFrame(rows, schema=schema)
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     cand_df.write_parquet(out_path, compression="snappy")
+    n_boost = cand_df.filter(pl.col("rule_boost_score") > 0).height
     print(f"[Export] Wrote {cand_df.height} rows to {out_path}")
+    print(f"[Export] rule_boost_score > 0: {n_boost:,} / {cand_df.height:,} rows")
     return cand_df
 
 
@@ -496,12 +570,19 @@ def export_recs_output_tv4(
     user_clusters: dict[int, int],
     out_path: str | Path,
     top_k: int = 20,
+    hybrid_out_path: str | Path | None = None,
 ) -> pl.DataFrame:
-    """Export TV4's Top-20 test recommendations (popularity, item_cf, als, hybrid) per §2.10."""
+    """Export TV4's Top-20 test recommendations (popularity, item_cf, als, hybrid) per §2.10.
+
+    If `hybrid_out_path` is given, also writes the hybrid Top-K alone with its
+    component scores (`recs_hybrid.parquet`, listed in docs/project_plan.md), so
+    TV4's hybrid benchmark is kept even if recs_output.parquet is later rewritten.
+    """
     test_users, test_obs_csr = build_observed_matrix(full_df, "test", item_to_idx)
     test_gt = load_ground_truth(full_df, "test")
 
     rows: list[dict] = []
+    hybrid_rows: list[dict] = []
     for i, uid in enumerate(test_users):
         uid_int = int(uid)
         user_row = test_obs_csr[i]
@@ -547,6 +628,40 @@ def export_recs_output_tv4(
                     "explanation": exp,
                 }
             )
+            hybrid_rows.append(
+                {
+                    "user_id": uid_int,
+                    "rank": rank,
+                    "product_id": c["product_id"],
+                    "cluster_id": cid,
+                    "item_cf_score": c["item_cf_score"],
+                    "als_score": c["als_score"],
+                    "rule_boost_score": c["rule_boost_score"],
+                    "hybrid_score": c["hybrid_score"],
+                    "is_cold_start": c["is_cold_start"],
+                    "is_hit": c["product_id"] in gt_items,
+                    "explanation": exp,
+                }
+            )
+
+    if hybrid_out_path is not None:
+        hybrid_schema = {
+            "user_id": pl.Int64,
+            "rank": pl.Int32,
+            "product_id": pl.Int64,
+            "cluster_id": pl.Int32,
+            "item_cf_score": pl.Float64,
+            "als_score": pl.Float64,
+            "rule_boost_score": pl.Float64,
+            "hybrid_score": pl.Float64,
+            "is_cold_start": pl.Boolean,
+            "is_hit": pl.Boolean,
+            "explanation": pl.String,
+        }
+        hyb_df = pl.DataFrame(hybrid_rows, schema=hybrid_schema)
+        Path(hybrid_out_path).parent.mkdir(parents=True, exist_ok=True)
+        hyb_df.write_parquet(hybrid_out_path, compression="snappy")
+        print(f"[Export] Wrote {hyb_df.height} rows to {hybrid_out_path}")
 
     schema = {
         "user_id": pl.Int64,
@@ -591,6 +706,7 @@ def main() -> None:
         f"{args.split}_obs_csr={obs_csr.shape} (nnz={obs_csr.nnz}), "
         f"clusters_loaded={len(user_clusters)}"
     )
+    check_rule_inputs(user_clusters)
 
     factors, reg, iters = args.factors, args.regularization, args.iterations
     if args.tune:
@@ -645,6 +761,7 @@ def main() -> None:
             user_clusters,
             "data/recs/recs_output.parquet",
             top_k=args.top_recs,
+            hybrid_out_path="data/recs/recs_hybrid.parquet",
         )
 
     print("[OK] Step 6 Tier 1 & Hybrid Retrieval verified.")
