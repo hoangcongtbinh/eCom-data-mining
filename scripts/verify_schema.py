@@ -171,6 +171,15 @@ RECS_SCHEMAS: dict[str, tuple[str, dict[str, pl.DataType]]] = {
             "explanation": pl.String,
         },
     ),
+    "eval_metrics": (
+        "data/recs/eval_metrics.parquet",
+        {
+            "model_name": pl.String,
+            "metric": pl.String,
+            "user_group": pl.String,
+            "score": pl.Float64,
+        },
+    ),
 }
 
 

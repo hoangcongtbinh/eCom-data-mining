@@ -1,5 +1,5 @@
 """
-Step 7 — Streamlit Backtesting & Analytics Dashboard (v1)
+Step 7 — Streamlit Backtesting & Analytics Dashboard (Final)
 eCommerce Data Mining & Hybrid Recommender System
 
 Run:
@@ -8,6 +8,7 @@ Run:
 
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 
@@ -19,6 +20,8 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+EDA_SUMMARY_PATH = ROOT / "report" / "step1_3_eda" / "eda_summary.json"
+WEEKDAY_LABELS = {1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"}
 
 PATHS = {
     "products_meta": DATA_DIR / "processed" / "products_meta.parquet",
@@ -51,6 +54,14 @@ def load_parquet_if_exists(path_str: str) -> pd.DataFrame | None:
     return pl.read_parquet(path).to_pandas()
 
 
+@st.cache_data(show_spinner=False)
+def load_json_if_exists(path_str: str) -> dict | None:
+    path = Path(path_str)
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def load_all_datasets() -> tuple[dict[str, pd.DataFrame | None], float]:
     t0 = time.perf_counter()
     data = {name: load_parquet_if_exists(str(p)) for name, p in PATHS.items()}
@@ -58,8 +69,103 @@ def load_all_datasets() -> tuple[dict[str, pd.DataFrame | None], float]:
     return data, elapsed
 
 
+def find_activated_rules(
+    rules_df: pd.DataFrame | None,
+    seq_df: pd.DataFrame | None,
+    cluster_id: int | None,
+    obs_items: set[int],
+    obs_cats: set[str],
+    rec_items: set[int],
+    rec_cats: set[str],
+) -> tuple[pd.DataFrame, pd.DataFrame, int]:
+    """
+    Tìm các luật FP-Growth và chuỗi chuyển tiếp tuần tự được kích hoạt
+    bởi lịch sử quan sát (70% đầu) của user trong đúng cụm của họ.
+    Luật nhiều vế trái chỉ được tính kích hoạt khi TẤT CẢ vế trái đều xuất hiện.
+    """
+    empty_rules = pd.DataFrame(
+        columns=["rule_id", "rule_level", "antecedents", "consequents", "support", "confidence", "lift", "match_status"]
+    )
+    empty_seq = pd.DataFrame(
+        columns=["source_item", "target_item", "transition_prob", "count", "match_status"]
+    )
+    if cluster_id is None or not obs_items:
+        return empty_rules, empty_seq, 0
+
+    clean_obs_cats = {c for c in obs_cats if c and c != "unknown"}
+    clean_rec_cats = {c for c in rec_cats if c and c != "unknown"}
+    obs_item_strs = {str(int(x)) for x in obs_items}
+    rec_item_strs = {str(int(x)) for x in rec_items}
+
+    matched_rules: list[dict] = []
+    if rules_df is not None and not rules_df.empty:
+        c_rules = rules_df[rules_df["cluster_id"] == cluster_id]
+        for row in c_rules.itertuples(index=False):
+            level = str(row.rule_level)
+            ants = [x.strip() for x in str(row.antecedents).split(",") if x.strip()]
+            cons = [x.strip() for x in str(row.consequents).split(",") if x.strip()]
+            if not ants or not cons:
+                continue
+
+            if level == "item":
+                triggered = all(a in obs_item_strs for a in ants)
+                hits_topk = any(c in rec_item_strs for c in cons)
+            elif level == "category":
+                triggered = all(a in clean_obs_cats for a in ants)
+                hits_topk = any(c in clean_rec_cats for c in cons)
+            else:
+                continue
+
+            if triggered:
+                matched_rules.append(
+                    {
+                        "rule_id": row.rule_id,
+                        "rule_level": level,
+                        "antecedents": row.antecedents,
+                        "consequents": row.consequents,
+                        "support": round(float(row.support), 5),
+                        "confidence": round(float(row.confidence), 4),
+                        "lift": round(float(row.lift), 4),
+                        "match_status": "🎯 Khớp Top-K" if hits_topk else "Kích hoạt từ lịch sử",
+                        "_hits": 1 if hits_topk else 0,
+                    }
+                )
+
+    if matched_rules:
+        act_rules = (
+            pd.DataFrame(matched_rules)
+            .sort_values(["_hits", "lift", "confidence"], ascending=[False, False, False])
+            .drop(columns=["_hits"])
+            .reset_index(drop=True)
+        )
+    else:
+        act_rules = empty_rules
+
+    self_loop_count = 0
+    if seq_df is not None and not seq_df.empty:
+        c_seq = seq_df[(seq_df["cluster_id"] == cluster_id) & (seq_df["source_item"].isin(obs_items))].copy()
+        self_loop_mask = c_seq["source_item"] == c_seq["target_item"]
+        self_loop_count = int(self_loop_mask.sum())
+        c_seq = c_seq[~self_loop_mask]
+        if not c_seq.empty:
+            c_seq["_hits"] = c_seq["target_item"].isin(rec_items).astype(int)
+            c_seq["match_status"] = c_seq["_hits"].map({1: "🎯 Khớp Top-K", 0: "Kích hoạt từ lịch sử"})
+            act_seq = (
+                c_seq.sort_values(["_hits", "transition_prob", "count"], ascending=[False, False, False])[
+                    ["source_item", "target_item", "transition_prob", "count", "match_status"]
+                ]
+                .reset_index(drop=True)
+            )
+        else:
+            act_seq = empty_seq
+    else:
+        act_seq = empty_seq
+
+    return act_rules, act_seq, self_loop_count
+
+
 def render_sidebar(data: dict[str, pd.DataFrame | None], load_time: float) -> int:
-    st.sidebar.title("eCom RecSys v1")
+    st.sidebar.title("eCom RecSys Dashboard")
     st.sidebar.caption(f"Data load time: **{load_time:.3f}s**")
 
     top_k = st.sidebar.slider("Top-K gợi ý (Tab 4)", min_value=5, max_value=20, value=10, step=1)
@@ -75,6 +181,8 @@ def render_sidebar(data: dict[str, pd.DataFrame | None], load_time: float) -> in
         "seq_patterns": "Step 5: seq_patterns",
         "recs_output": "Step 6: recs_output",
         "eval_metrics": "Step 6: eval_metrics",
+        "error_summary": "Step 6: error_analysis_summary",
+        "showcase_cases": "Step 6: showcase_cases",
     }
     for key, label in labels.items():
         ok = data[key] is not None
@@ -155,6 +263,117 @@ def render_tab1_overview_and_clusters(data: dict[str, pd.DataFrame | None]) -> N
             .properties(height=240)
         )
         st.altair_chart(chart_cat, width="stretch")
+
+    st.divider()
+    st.subheader("Phân bố Thời gian (Giờ & Ngày trong tuần)")
+    eda_summary = load_json_if_exists(str(EDA_SUMMARY_PATH))
+    col_hr, col_wd = st.columns(2)
+
+    if eda_summary and "time_distribution" in eda_summary:
+        hour_df = pd.DataFrame(eda_summary["time_distribution"]["by_hour"]).rename(columns={"len": "events"})
+        wd_df = pd.DataFrame(eda_summary["time_distribution"]["by_weekday"]).rename(columns={"len": "events"})
+        wd_df["day_name"] = wd_df["weekday"].map(WEEKDAY_LABELS)
+        time_metric_label = "Số event (UTC)"
+    else:
+        st.caption("Không tìm thấy `report/step1_3_eda/eda_summary.json`; đang tính tạm theo `session_start`.")
+        sess_ts = pd.to_datetime(sessions["session_start"], utc=True)
+        hour_df = sess_ts.dt.hour.value_counts().sort_index().rename_axis("hour").reset_index(name="events")
+        wd_df = sess_ts.dt.dayofweek.add(1).value_counts().sort_index().rename_axis("weekday").reset_index(name="events")
+        wd_df["day_name"] = wd_df["weekday"].map(WEEKDAY_LABELS)
+        time_metric_label = "Số phiên (UTC)"
+
+    with col_hr:
+        chart_hr = (
+            alt.Chart(hour_df)
+            .mark_bar(color="#2563eb", cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
+            .encode(
+                x=alt.X("hour:O", title="Giờ trong ngày (UTC)"),
+                y=alt.Y("events:Q", title=time_metric_label),
+                tooltip=["hour", "events"],
+            )
+            .properties(height=250, title="Phân bố theo giờ")
+        )
+        st.altair_chart(chart_hr, width="stretch")
+
+    with col_wd:
+        chart_wd = (
+            alt.Chart(wd_df)
+            .mark_bar(color="#0f766e", cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
+            .encode(
+                x=alt.X("day_name:N", sort=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], title="Ngày trong tuần"),
+                y=alt.Y("events:Q", title=time_metric_label),
+                tooltip=["day_name", "events"],
+            )
+            .properties(height=250, title="Phân bố theo ngày trong tuần")
+        )
+        st.altair_chart(chart_wd, width="stretch")
+
+    st.divider()
+    st.subheader("So sánh Session gốc (`user_session`) vs Session tái định nghĩa (`> 30` phút, tập Train)")
+    if eda_summary and "session_comparison" in eda_summary:
+        old_s = eda_summary["session_comparison"]["original_user_session"]
+        new_s = eda_summary["session_comparison"]["tv1_sessionization"]
+
+        comp_table = pd.DataFrame(
+            [
+                ("Số lượng session", f"{old_s['session_count']:,}", f"{new_s['session_count']:,}"),
+                ("Tỷ lệ session có purchase", f"{old_s['purchase_session_rate']:.2%}", f"{new_s['purchase_session_rate']:.2%}"),
+                ("Session chỉ 1 event", f"{old_s['one_event_session_count']:,} ({old_s['one_event_session_rate']:.2%})", f"{new_s['one_event_session_count']:,} ({new_s['one_event_session_rate']:.2%})"),
+                ("Event / session trung bình", f"{old_s['events_per_session']['mean']:.2f}", f"{new_s['events_per_session']['mean']:.2f}"),
+                ("Duration trung bình (giây)", f"{old_s['duration_seconds']['mean']:.2f}", f"{new_s['duration_seconds']['mean']:.2f}"),
+                ("Duration Median / P75 (giây)", f"{old_s['duration_seconds']['median']:.0f} / {old_s['duration_seconds']['p75']:.0f}", f"{new_s['duration_seconds']['median']:.0f} / {new_s['duration_seconds']['p75']:.0f}"),
+            ],
+            columns=["Chỉ tiêu", "Original user_session", "Session > 30 phút (TV1)"],
+        )
+        st.dataframe(comp_table, width="stretch", hide_index=True)
+
+        sc_left, sc_right = st.columns(2)
+        with sc_left:
+            cnt_df = pd.DataFrame(
+                {
+                    "Phương pháp": ["Original user_session", "Session > 30 phút"],
+                    "Số session": [old_s["session_count"], new_s["session_count"]],
+                }
+            )
+            chart_sc_cnt = (
+                alt.Chart(cnt_df)
+                .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+                .encode(
+                    x=alt.X("Phương pháp:N", title=""),
+                    y=alt.Y("Số session:Q", title="Số lượng session"),
+                    color=alt.Color("Phương pháp:N", legend=None),
+                    tooltip=["Phương pháp", "Số session"],
+                )
+                .properties(height=250, title="So sánh số lượng session (Train)")
+            )
+            st.altair_chart(chart_sc_cnt, width="stretch")
+
+        with sc_right:
+            dur_df = pd.DataFrame(
+                [
+                    {"Chỉ số": "Median (P50)", "Phương pháp": "Original user_session", "Giây": old_s["duration_seconds"]["median"]},
+                    {"Chỉ số": "Median (P50)", "Phương pháp": "Session > 30 phút", "Giây": new_s["duration_seconds"]["median"]},
+                    {"Chỉ số": "P75", "Phương pháp": "Original user_session", "Giây": old_s["duration_seconds"]["p75"]},
+                    {"Chỉ số": "P75", "Phương pháp": "Session > 30 phút", "Giây": new_s["duration_seconds"]["p75"]},
+                    {"Chỉ số": "Mean", "Phương pháp": "Original user_session", "Giây": round(old_s["duration_seconds"]["mean"], 2)},
+                    {"Chỉ số": "Mean", "Phương pháp": "Session > 30 phút", "Giây": round(new_s["duration_seconds"]["mean"], 2)},
+                ]
+            )
+            chart_sc_dur = (
+                alt.Chart(dur_df)
+                .mark_bar()
+                .encode(
+                    x=alt.X("Chỉ số:N", sort=["Median (P50)", "P75", "Mean"], title=""),
+                    y=alt.Y("Giây:Q", title="Thời lượng (giây)"),
+                    color=alt.Color("Phương pháp:N", title="Cách tạo session"),
+                    xOffset="Phương pháp:N",
+                    tooltip=["Chỉ số", "Phương pháp", "Giây"],
+                )
+                .properties(height=250, title="So sánh thời lượng session (Train)")
+            )
+            st.altair_chart(chart_sc_dur, width="stretch")
+    else:
+        st.info("Chạy `python scripts/eda_step1_3.py` để sinh `report/step1_3_eda/eda_summary.json` và hiển thị so sánh session gốc vs >30 phút.")
 
     st.divider()
     st.subheader("Chân dung các Cụm Khách hàng (Step 4 — Clustering)")
@@ -353,11 +572,13 @@ def render_tab4_backtesting(data: dict[str, pd.DataFrame | None], top_k: int) ->
 
     # User profile banner
     u_row = users[users["user_id"] == sel_user].iloc[0]
+    cluster_id: int | None = None
     cluster_label = "Chưa có (Chờ Step 4)"
     if clusters is not None:
         c_match = clusters[clusters["user_id"] == sel_user]
         if not c_match.empty:
-            cluster_label = f"Cụm {c_match.iloc[0]['cluster_id']} — {c_match.iloc[0]['cluster_name']}"
+            cluster_id = int(c_match.iloc[0]["cluster_id"])
+            cluster_label = f"Cụm {cluster_id} — {c_match.iloc[0]['cluster_name']}"
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Cụm dự đoán", cluster_label)
@@ -383,6 +604,54 @@ def render_tab4_backtesting(data: dict[str, pd.DataFrame | None], top_k: int) ->
         .merge(products[["product_id", "category_code", "brand", "price"]], on="product_id", how="left")
         .sort_values("rank")
     )
+
+    # Activated rules & sequential transitions for selected user's cluster
+    obs_items_set = set(obs_df["product_id"].dropna().astype(int).tolist())
+    obs_cats_set = set(obs_df["category_code"].dropna().astype(str).tolist())
+    rec_items_set = set(user_topk["product_id"].dropna().astype(int).tolist())
+    rec_cats_set = set(user_topk["category_code"].dropna().astype(str).tolist())
+
+    act_rules_df, act_seq_df, self_loops_skipped = find_activated_rules(
+        rules_df=data.get("rules_by_cluster"),
+        seq_df=data.get("seq_patterns"),
+        cluster_id=cluster_id,
+        obs_items=obs_items_set,
+        obs_cats=obs_cats_set,
+        rec_items=rec_items_set,
+        rec_cats=rec_cats_set,
+    )
+    n_rules_hit = int((act_rules_df["match_status"] == "🎯 Khớp Top-K").sum()) if not act_rules_df.empty else 0
+    n_seq_hit = int((act_seq_df["match_status"] == "🎯 Khớp Top-K").sum()) if not act_seq_df.empty else 0
+
+    with st.expander(
+        f"🔗 Luật kích hoạt theo cụm ({len(act_rules_df)} FP-Growth · {n_rules_hit} khớp Top-K | "
+        f"{len(act_seq_df)} chuỗi A→B · {n_seq_hit} khớp Top-K)",
+        expanded=True,
+    ):
+        if cluster_id is None:
+            st.info("Chưa có thông tin cụm (`user_clusters.parquet`) cho user này.")
+        elif data.get("rules_by_cluster") is None and data.get("seq_patterns") is None:
+            st.info("Chưa có dữ liệu luật Step 5 (`rules_by_cluster.parquet` / `seq_patterns_by_cluster.parquet`).")
+        elif not obs_items_set:
+            st.info("User thuộc nhóm `zero_history` (không có lịch sử quan sát ở 70% đầu) nên không kích hoạt luật cụm.")
+        else:
+            r_col, s_col = st.columns(2)
+            with r_col:
+                st.caption("Luật FP-Growth (chỉ kích hoạt khi **đủ toàn bộ vế trái** xuất hiện trong 70% lịch sử)")
+                if act_rules_df.empty:
+                    st.write("Không có luật FP-Growth nào khớp với lịch sử user trong cụm này.")
+                else:
+                    st.dataframe(act_rules_df.head(30), width="stretch", hide_index=True, height=220)
+            with s_col:
+                seq_note = "Chuỗi chuyển tiếp tuần tự A → B (đã loại self-loop A → A"
+                if self_loops_skipped > 0:
+                    seq_note += f": {self_loops_skipped} dòng"
+                seq_note += ")"
+                st.caption(seq_note)
+                if act_seq_df.empty:
+                    st.write("Không có chuỗi chuyển tiếp A → B (khác item) nào khớp với lịch sử user.")
+                else:
+                    st.dataframe(act_seq_df.head(30), width="stretch", hide_index=True, height=220)
 
     hits_count = int(user_topk["is_hit"].sum())
     gt_count = len(gt_df)
