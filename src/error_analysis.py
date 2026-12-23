@@ -19,11 +19,20 @@ import seaborn as sns
 from src.evaluate import hit_rate_at_k, ndcg_at_k, precision_at_k, recall_at_k
 
 
-def assign_activity_bucket(obs_events: int) -> str:
-    if obs_events <= 5:
-        return "1. Cold/Low (<=5)"
+MODEL_PRIORITY: dict[str, int] = {
+    "lightgbm": 0,
+    "hybrid": 1,
+    "als": 2,
+    "item_cf": 3,
+    "popularity": 4,
+}
+
+
+def assign_activity_bucket(obs_events: int, cold_start_threshold: int = 3) -> str:
+    if obs_events <= cold_start_threshold:
+        return f"1. Cold-start (<={cold_start_threshold})"
     if obs_events <= 15:
-        return "2. Medium (6-15)"
+        return f"2. Medium ({cold_start_threshold + 1}-15)"
     if obs_events <= 30:
         return "3. High (16-30)"
     return "4. Power (>30)"
@@ -37,6 +46,7 @@ def run_error_analysis(
     out_cases_path: str = "data/recs/showcase_cases.parquet",
     fig_path: str = "report/figures/05_error_coldstart_analysis.png",
     k: int = 10,
+    cold_start_threshold: int = 3,
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     interactions = pl.read_parquet(interactions_path)
     products = pl.read_parquet(products_path)
@@ -99,7 +109,7 @@ def run_error_analysis(
             continue
 
         obs_events, obs_unique = obs_map.get(uid, (0, 0))
-        bucket = assign_activity_bucket(obs_events)
+        bucket = assign_activity_bucket(obs_events, cold_start_threshold=cold_start_threshold)
         p_k = precision_at_k(rec_items, rel, k)
         r_k = recall_at_k(rec_items, rel, k)
         n_k = ndcg_at_k(rec_items, rel, k)
@@ -143,17 +153,36 @@ def run_error_analysis(
         .sort(["model_name", "activity_bucket"])
     )
 
-    # Top showcase hit cases + failure cases (misses despite high category overlap or low overlap)
+    # Top showcase hit cases + failure cases with unique user_ids across models
+    ranked_eval_df = user_eval_df.with_columns(
+        pl.col("model_name")
+        .replace_strict(MODEL_PRIORITY, default=99)
+        .cast(pl.Int32)
+        .alias("_model_prio")
+    )
     top_hits = (
-        user_eval_df.filter(pl.col("hits_at_k") > 0)
-        .sort(["ndcg_at_k", "hits_at_k"], descending=True)
+        ranked_eval_df.filter(pl.col("hits_at_k") > 0)
+        .sort(
+            ["ndcg_at_k", "hits_at_k", "_model_prio", "obs_events", "user_id"],
+            descending=[True, True, False, True, False],
+        )
+        .unique(subset=["user_id"], keep="first", maintain_order=True)
         .head(10)
+        .drop("_model_prio")
         .with_columns(pl.lit("showcase_hit").alias("case_type"))
     )
+    top_hit_uids = top_hits["user_id"].to_list()
     miss_cases = (
-        user_eval_df.filter(pl.col("hits_at_k") == 0)
-        .sort(["obs_events", "category_overlap_ratio"], descending=[False, False])
+        ranked_eval_df.filter(
+            (pl.col("hits_at_k") == 0) & (~pl.col("user_id").is_in(top_hit_uids))
+        )
+        .sort(
+            ["_model_prio", "obs_events", "category_overlap_ratio", "user_id"],
+            descending=[False, False, False, False],
+        )
+        .unique(subset=["user_id"], keep="first", maintain_order=True)
         .head(10)
+        .drop("_model_prio")
         .with_columns(pl.lit("error_miss").alias("case_type"))
     )
     cases_df = pl.concat([top_hits, miss_cases])
@@ -210,8 +239,9 @@ def run_error_analysis(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Error & Cold-Start Analysis")
     parser.add_argument("--k", type=int, default=10)
+    parser.add_argument("--cold-start-threshold", type=int, default=3)
     args = parser.parse_args()
-    run_error_analysis(k=args.k)
+    run_error_analysis(k=args.k, cold_start_threshold=args.cold_start_threshold)
 
 
 if __name__ == "__main__":

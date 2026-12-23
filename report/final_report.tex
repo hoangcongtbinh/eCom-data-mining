@@ -1,0 +1,252 @@
+% !TEX program = pdflatex
+% Compile on Overleaf or locally with: pdflatex final_report.tex && pdflatex final_report.tex
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black,
+    citecolor=blue!60!black
+}
+
+\title{
+    \textbf{BÁO CÁO ĐỒ ÁN MÔN KHAI PHÁ VÀ PHÂN TÍCH DỮ LIỆU}\\[0.5em]
+    \Large Khai phá Hành vi Mua sắm eCommerce \& Hệ Khuyến nghị Hybrid\\
+    theo Cụm Khách hàng trên Bộ Dữ liệu REES46 (\texttt{2019-Oct.csv})
+}
+\author{
+    \textbf{Nhóm thực hiện:} Hoàng Công (Leader), Hải Anh (TV1),\\
+    Công Anh (TV2), Huy Hoàng (TV3), Minh Huy (TV4)\\[0.3em]
+    \small Trường Đại học Công nghệ -- ĐHQGHN (UET)
+}
+\date{Tháng 12, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Báo cáo này trình bày thiết kế, quá trình triển khai và kết quả thực nghiệm của hệ thống khai phá hành vi mua sắm và khuyến nghị lai (Hybrid Recommender System) dựa trên phân cụm khách hàng, sử dụng bộ dữ liệu REES46 eCommerce Behavior (\texttt{2019-Oct.csv}, 42.45 triệu sự kiện, 5.67~GB). Toàn bộ pipeline từ làm sạch dữ liệu, tái định nghĩa phiên ($>30$ phút), chia tập chống rò rỉ dữ liệu (\textit{anti-leakage}) theo tỷ lệ 80/10/10 (với Val/Test cắt 70\% quan sát đầu $\rightarrow$ 30\% tương lai), phân cụm khách hàng K-Means ($K=4$), khai phá luật kết hợp FP-Growth và chuỗi chuyển tiếp tuần tự theo cụm, đến hệ khuyến nghị 2 tầng (Item-CF, ALS Fold-in, Hybrid Rule Boost và LightGBM Reranker 36 đặc trưng) đều được chuẩn hóa qua hợp đồng dữ liệu \texttt{DATA\_CONTRACT.md}. Trên tập Test gồm 8,000 người dùng (trong đó 4,373 người dùng \textit{cold-start} $\le 3$ sự kiện), mô hình \texttt{lightgbm} đạt \texttt{NDCG@10 = 0.0611} và \texttt{HitRate@10 = 0.1655}, vượt trội rõ rệt so với \texttt{popularity} (\texttt{0.0367} / \texttt{0.1018}) và \texttt{hybrid} (\texttt{0.0573} / \texttt{0.1548}). Kết quả được kiểm chứng trực quan thông qua ứng dụng Streamlit Backtesting Dashboard 4 Tab.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Giới thiệu Bài toán \& Kiến trúc Tổng thể}
+Trong thương mại điện tử đa ngành hàng, hành vi người dùng phân hóa rất mạnh giữa nhóm dạo xem ngẫu nhiên, nhóm do dự bỏ giỏ hàng và nhóm khách hàng mua sắm giá trị cao. Việc xây dựng một mô hình khuyến nghị duy nhất cho toàn sàn thường bỏ qua bối cảnh hành vi theo phân khúc khách hàng và dễ bị thiên lệch về nhóm sản phẩm bán chạy.
+
+Đồ án giải quyết bài toán theo kiến trúc 7 bước chuẩn hóa bằng các tệp Apache Parquet:
+\begin{enumerate}
+    \item \textbf{Step 1--3 (Hải Anh -- TV1):} Chuẩn hóa \texttt{2019-Oct.csv}, lọc Bot/Crawler, tái định nghĩa phiên ($>30$ phút), chia tập 80/10/10 chống rò rỉ dữ liệu và xuất 4 bảng Parquet cốt lõi.
+    \item \textbf{EDA trực quan (Hoàng Công -- Leader):} Phân tích phễu chuyển đổi, phân bố giờ/ngày, top ngành hàng/thương hiệu và so sánh session gốc với session tái định nghĩa.
+    \item \textbf{Step 4 (Công Anh -- TV2):} Phân cụm khách hàng RFM mở rộng bằng K-Means ($K=4$), gán nhãn cụm cho Val/Test dựa trên 70\% lịch sử đầu.
+    \item \textbf{Step 5 (Huy Hoàng -- TV3):} Khai phá luật kết hợp FP-Growth và chuỗi chuyển tiếp sản phẩm theo từng cụm; đóng gói \texttt{src/rule\_scorer.py}.
+    \item \textbf{Step 6 (Minh Huy -- TV4, Công Anh -- TV2, Hoàng Công -- Leader):} Truy xuất ứng viên Tầng 1 (Item-CF, ALS Fold-in, Hybrid Rule Boost), xếp hạng lại Tầng 2 bằng LightGBM Reranker, đánh giá chuẩn (\texttt{src/evaluate.py}) và phân tích lỗi/cold-start (\texttt{src/error\_analysis.py}).
+    \item \textbf{Step 7 (Hoàng Công -- Leader):} Ứng dụng tương tác Streamlit Backtesting Dashboard gồm 4 Tab.
+\end{enumerate}
+
+\section{Dữ liệu, Làm sạch \& Chiến lược Chống Rò rỉ}
+\subsection{Tổng quan làm sạch dữ liệu thô}
+Từ tệp gốc \texttt{2019-Oct.csv} (khoảng 5.67~GB), quy trình chuẩn hóa (\texttt{scripts/normalize\_raw.py}) và lọc Bot/Crawler ghi nhận:
+\begin{table}[H]
+\centering
+\caption{Thống kê làm sạch dữ liệu thô \texttt{2019-Oct.csv}}
+\begin{tabular}{lr}
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Số lượng} \\
+\midrule
+Tổng số dòng thô & 42,448,764 \\
+Dòng bị loại do giá không dương ($\le 0$) & 68,673 \\
+Dòng hợp lệ trước lọc Bot & 42,380,091 \\
+User bị gắn cờ Bot ($\ge 100$ event \& $\ge 50$ event/session gốc) & 423 (81,675 dòng) \\
+Dòng sạch sau lọc Bot & 42,298,416 \\
+Số User sạch còn lại & 3,021,012 \\
+\midrule
+Tập mẫu nghiên cứu (80/10/10 theo hash \texttt{user\_id}) & 80,000 users \\
+Train / Val / Test users & 64,000 / 8,000 / 8,000 \\
+Tổng số sản phẩm (\texttt{products\_meta.parquet}) & 75,874 \\
+--- \textit{Frequent Item} (\texttt{eligible\_for\_training = True}) & 13,917 \\
+--- \textit{Rare Item} (1--9 tương tác Train) & 55,119 \\
+--- \textit{Unseen Item} (0 tương tác Train) & 6,838 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Nguyên tắc Anti-Data Leakage}
+Để bảo đảm đánh giá công bằng sát thực tế:
+\begin{itemize}
+    \item Người dùng được chia cứng bằng hàm băm trên \texttt{user\_id} (seed 42): 80\% Train (100\% lịch sử), 10\% Val và 10\% Test.
+    \item Với Val/Test, dòng thời gian mỗi người dùng được cắt 70\% đầu làm \texttt{observed\_history} và 30\% cuối làm \texttt{target\_future}.
+    \item Đặc trưng người dùng (\texttt{users\_features.parquet}), phân cụm, truy xuất ứng viên và 36 đặc trưng LightGBM đều chỉ đọc từ \texttt{observed\_history}. Kiểm định tự động (\texttt{scripts/qa\_downstream.py --require-downstream}) xác nhận \texttt{feature\_target\_independence = true} với 0 đặc trưng thay đổi khi loại bỏ hoặc thay đổi \texttt{target\_future}.
+    \item Các sản phẩm \textit{Rare/Unseen} và người dùng ít tương tác vẫn được giữ nguyên trong \texttt{target\_future} để đánh giá trung thực bài toán \textit{cold-start}.
+\end{itemize}
+
+\section{Phân tích Khám phá (EDA) \& Tái định nghĩa Phiên}
+Trong mẫu 80,000 người dùng nghiên cứu có tổng cộng 1,131,514 sự kiện: 1,087,048 lượt \texttt{view} (79,996 users), 24,365 lượt \texttt{cart} (8,906 users) và 20,101 lượt \texttt{purchase} (9,217 users). Tỷ lệ bao phủ theo người dùng đạt 11.13\% (\texttt{cart/view}) và 11.52\% (\texttt{purchase/view}). Lưu ý rằng tỷ lệ \texttt{purchase/cart} theo user vượt 100\% (103.49\%) do một số người dùng mua trực tiếp không ghi nhận sự kiện \texttt{cart} trong kỳ quan sát.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{step1_3_eda/01_event_funnel.png}
+    \caption{Phễu chuyển đổi sự kiện}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{step1_3_eda/02_events_by_hour.png}
+    \caption{Phân bố sự kiện theo giờ (UTC)}
+\end{subfigure}
+\caption{Phễu hành vi và phân bố hoạt động theo giờ trên mẫu 80,000 users.}
+\end{figure}
+
+Bảng~\ref{tab:session_cmp} so sánh phiên gốc \texttt{user\_session} (nhóm theo \texttt{(user\_id, user\_session)}) và phiên tái định nghĩa theo ngưỡng nghỉ $>30$ phút trên toàn bộ 64,000 Train users (tổng cộng 192,691 phiên trên cả 3 tập).
+
+\begin{table}[H]
+\centering
+\caption{So sánh phiên gốc và phiên tái định nghĩa ($>30$ phút) trên tập Train}
+\label{tab:session_cmp}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Original \texttt{user\_session}} & \textbf{TV1 ($>30$ phút)} \\
+\midrule
+Số lượng phiên & 195,590 & 164,790 \\
+Tỷ lệ phiên có \texttt{purchase} & 6.85\% & 7.51\% \\
+Phiên chỉ 1 event & 68,882 (35.22\%) & 50,164 (30.44\%) \\
+Event / phiên trung bình & 4.61 & 5.47 \\
+Thời lượng trung bình (giây) & 978.86 & 353.51 \\
+Thời lượng Median / P75 (giây) & 63 / 271 & 96 / 387 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{step1_3_eda/06_session_count_comparison.png}
+    \caption{So sánh số lượng session}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{step1_3_eda/07_session_duration_comparison.png}
+    \caption{So sánh phân phối thời lượng session}
+\end{subfigure}
+\caption{Tái định nghĩa phiên ($>30$ phút) giảm mạnh nhiễu các phiên kéo dài bất thường.}
+\end{figure}
+
+\section{Phân cụm Khách hàng (Step 4) \& Khai phá Luật (Step 5)}
+\subsection{Phân cụm K-Means ($K=4$)}
+Tệp \texttt{data/clustering/user\_clusters.parquet} bao phủ đủ 80,000 người dùng với 4 cụm hành vi:
+\begin{table}[H]
+\centering
+\caption{Phân bố 4 cụm khách hàng trên toàn bộ 80,000 người dùng}
+\begin{tabular}{clrr}
+\toprule
+\textbf{Cluster ID} & \textbf{Tên chân dung (\texttt{cluster\_name})} & \textbf{Số lượng User} & \textbf{Tỷ trọng} \\
+\midrule
+0 & \texttt{Cart\_Hesitant\_Explorers} & 46,491 & 58.11\% \\
+1 & \texttt{Casual\_Window\_Shoppers} & 22,257 & 27.82\% \\
+2 & \texttt{VIP\_High\_Spenders} & 7,470 & 9.34\% \\
+3 & \texttt{Regular\_Active\_Buyers} & 3,782 & 4.73\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+\textit{Lưu ý kiểm định (\texttt{AUDIT.md}):} Hiện tại các user nhóm \texttt{zero\_history} (RFM toàn 0 ở Val/Test: 1,863 val + 1,799 test users) đều được đẩy vào cụm 0; việc tách riêng nhãn \textit{cold-start} được đề xuất cho phiên bản nâng cấp.
+
+\subsection{Luật kết hợp FP-Growth \& Chuỗi chuyển tiếp}
+Hệ thống khai phá được \textbf{410 luật FP-Growth} (\textbf{25 luật ngành hàng}, \textbf{385 luật sản phẩm}) phân bố theo cụm: Cụm 0 có 7 luật, Cụm 1 có 154 luật, Cụm 2 có 99 luật và Cụm 3 có 150 luật. Bảng chuyển tiếp tuần tự \texttt{seq\_patterns\_by\_cluster.parquet} có \textbf{12,599 dòng} (trong đó 8,118 dòng là \textit{self-loop} $A \rightarrow A$). Trong giao diện Tab 4 của Streamlit, hệ thống chủ động kiểm tra đầy đủ tất cả vế trái của luật nhiều điều kiện và lọc bỏ \textit{self-loop} khi hiển thị chuỗi kích hoạt.
+
+\section{Hệ Khuyến nghị Đa tầng \& Kết quả Đánh giá (Step 6)}
+Bảng~\ref{tab:benchmark} tổng hợp kết quả đánh giá trên toàn bộ 8,000 Test users tại $K=10$ (file \texttt{data/recs/eval\_metrics.parquet}), chia thành toàn tập (\texttt{all}), nhóm \texttt{cold\_start} ($\le 3$ sự kiện ở \texttt{observed\_history}: 4,373 users) và nhóm \texttt{active\_users} ($>3$ sự kiện: 3,627 users).
+
+\begin{table}[H]
+\centering
+\caption{Kết quả Benchmark tại $K=10$ trên tập Test (8,000 người dùng)}
+\label{tab:benchmark}
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Nhóm user} & \textbf{Mô hình} & \textbf{Precision@10} & \textbf{Recall@10} & \textbf{NDCG@10} & \textbf{HitRate@10} \\
+\midrule
+\texttt{all} & \texttt{lightgbm} & \textbf{0.0198} & \textbf{0.0924} & \textbf{0.0611} & \textbf{0.1655} \\
+\texttt{all} & \texttt{hybrid} & 0.0185 & 0.0871 & 0.0573 & 0.1548 \\
+\texttt{all} & \texttt{als} & 0.0161 & 0.0765 & 0.0502 & 0.1355 \\
+\texttt{all} & \texttt{item\_cf} & 0.0145 & 0.0724 & 0.0477 & 0.1244 \\
+\texttt{all} & \texttt{popularity} & 0.0114 & 0.0579 & 0.0367 & 0.1018 \\
+\midrule
+\texttt{cold\_start} ($\le 3$) & \texttt{lightgbm} & \textbf{0.0125} & \textbf{0.1098} & \textbf{0.0632} & \textbf{0.1214} \\
+\texttt{cold\_start} ($\le 3$) & \texttt{hybrid} & 0.0118 & 0.1048 & 0.0598 & 0.1148 \\
+\texttt{cold\_start} ($\le 3$) & \texttt{popularity} & 0.0084 & 0.0768 & 0.0437 & 0.0832 \\
+\midrule
+\texttt{active\_users} ($>3$) & \texttt{lightgbm} & \textbf{0.0285} & \textbf{0.0714} & \textbf{0.0587} & \textbf{0.2186} \\
+\texttt{active\_users} ($>3$) & \texttt{hybrid} & 0.0266 & 0.0657 & 0.0542 & 0.2029 \\
+\texttt{active\_users} ($>3$) & \texttt{popularity} & 0.0151 & 0.0350 & 0.0283 & 0.1241 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trong \texttt{candidates\_val\_test.parquet} (800,000 dòng), có \textbf{82,983 dòng} nhận được \texttt{rule\_boost\_score > 0}; và trong \texttt{recs\_output.parquet}, mô hình \texttt{lightgbm} sinh ra \textbf{6,039} lời giải thích theo mẫu ``Luật cụm \dots''. So với mốc \texttt{popularity}, \texttt{lightgbm} cải thiện \textbf{+66.4\%} \texttt{NDCG@10} và \textbf{+62.7\%} \texttt{HitRate@10} trên toàn tập Test.
+
+\section{Phân tích Lỗi \& Cold-Start (\texttt{src/error\_analysis.py})}
+Ngưỡng \texttt{cold\_start} trong \texttt{src/error\_analysis.py} đã được đồng nhất về $\le 3$ sự kiện để khớp hoàn toàn với \texttt{src/evaluate.py} và \texttt{DATA\_CONTRACT.md}. Kết quả phân tích theo 4 nhóm mức độ hoạt động (biểu đồ~\ref{fig:error_cs}) cho thấy:
+\begin{itemize}
+    \item Ở nhóm \textbf{1. Cold-start ($\le 3$, 4,373 users)}, tỷ lệ trùng khớp ngành hàng giữa lịch sử và tương lai trung bình chỉ là \textbf{0.4869}, thấp hơn nhiều so với nhóm Medium (4--15: \textbf{0.7938}). Tuy nhiên nhờ cơ chế fallback và đặc trưng ngữ cảnh, \texttt{lightgbm} vẫn đạt \texttt{HitRate@10 = 0.1214} (cao hơn 45.9\% so với \texttt{popularity}).
+    \item Ở nhóm \textbf{4. Power ($>30$, 622 users)}, \texttt{lightgbm} đạt \texttt{HitRate@10 = 0.2974} (so với \texttt{popularity} 0.1961), cho thấy xếp hạng lại theo đặc trưng đa chiều đặc biệt phát huy tác dụng khi người dùng có đủ lịch sử.
+    \item Tệp \texttt{showcase\_cases.parquet} gồm đúng 20 dòng với \textbf{20 \texttt{user\_id} duy nhất} (10 \texttt{showcase\_hit} + 10 \texttt{error\_miss}) phục vụ demo Tab 4 và phân tích lỗi.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/05_error_coldstart_analysis.png}
+\caption{Hiệu năng \texttt{HitRate@10} và \texttt{NDCG@10} theo 4 nhóm mức độ tương tác (ngưỡng cold-start $\le 3$).}
+\label{fig:error_cs}
+\end{figure}
+
+\section{Ứng dụng Kiểm chứng Streamlit (Step 7)}
+Ứng dụng \texttt{app/app.py} đọc trực tiếp các tệp Parquet và \texttt{eda\_summary.json} có bộ đệm \texttt{@st.cache\_data}, hiển thị đầy đủ 4 Tab:
+\begin{enumerate}
+    \item \textbf{Tab 1 -- Tổng quan \& Cụm:} KPI toàn tập, phễu chuyển đổi, top 8 ngành hàng, phân bố theo giờ/ngày, bảng và biểu đồ so sánh session gốc vs $>30$ phút, chân dung 4 cụm.
+    \item \textbf{Tab 2 -- Luật kết hợp \& Chuỗi:} Lọc động theo cụm, cấp độ luật, ngưỡng \texttt{Lift} tối thiểu, biểu đồ scatter \textit{Support--Confidence} và bảng chuỗi chuyển tiếp.
+    \item \textbf{Tab 3 -- Benchmark Mô hình:} So sánh 5 mô hình theo \texttt{user\_group} và $K \in \{5, 10, 20\}$, kèm bảng và biểu đồ phân tích lỗi/cold-start và danh sách \textit{showcase users}.
+    \item \textbf{Tab 4 -- User Backtesting (Core Demo):} Chọn mô hình và Test User $\rightarrow$ hiển thị hồ sơ cụm $\rightarrow$ \textbf{danh sách luật FP-Growth và chuỗi $A \rightarrow B$ kích hoạt theo cụm} (kiểm tra đủ vế trái, loại \textit{self-loop}, đánh dấu luật khớp Top-K) $\rightarrow$ đối chiếu 70\% lịch sử, Top-K gợi ý (tô sáng \texttt{HIT}) và 30\% Ground Truth tương lai.
+\end{enumerate}
+
+\section{Hạn chế Hiện tại \& Hướng Phát triển}
+Qua quá trình rà soát kỹ thuật chéo (\texttt{AUDIT.md}), nhóm ghi nhận minh bạch các điểm cần hoàn thiện thêm ở các module thành viên:
+\begin{itemize}
+    \item \textbf{Step 6 Tầng 1 (\texttt{src/cf\_als\_retrieval.py}):} Cần bỏ khối \texttt{except Exception} nuốt lỗi im lặng khi gọi \texttt{rule\_scorer}, đồng bộ thang điểm giữa \texttt{item\_cf}/\texttt{als}/\texttt{hybrid} và quyết định rõ việc lọc \texttt{eligible\_for\_training == True}.
+    \item \textbf{Step 6 Tầng 2 (\texttt{src/reranker\_lgbm.py}):} Hiện đang xếp hạng lại trên Top-50 ứng viên và ghi đè điểm của \texttt{item\_cf}/\texttt{als}/\texttt{hybrid} trong \texttt{recs\_output.parquet}; nên giữ nguyên benchmark độc lập toàn catalog của TV4 và chuẩn hóa \texttt{als\_score} trước khi trộn điểm.
+    \item \textbf{Step 5 (\texttt{src/mine\_rules.py}, \texttt{src/rule\_scorer.py}):} Cần lọc bỏ \textit{self-loop} ($A \rightarrow A$, chiếm 64.4\% bảng chuyển tiếp hiện tại) ngay lúc khai phá, xử lý đầy đủ vế trái cho luật nhiều điều kiện trong \texttt{rule\_scorer.py} và bổ sung \texttt{PrefixSpan} thực thụ nếu cần.
+    \item \textbf{Step 4 (\texttt{src/clustering.py}):} Nên tách riêng nhóm \texttt{zero\_history} thay vì gộp vào cụm 0.
+\end{itemize}
+
+\section{Phân công Đóng góp}
+Theo \texttt{docs/project\_plan.md}, khối lượng công việc của 5 thành viên được phân bổ cân bằng (20\%/người):
+\begin{table}[H]
+\centering
+\caption{Bảng đóng góp và sản phẩm bàn giao chính}
+\begin{tabular}{llp{7.8cm}}
+\toprule
+\textbf{Thành viên} & \textbf{Tỷ trọng} & \textbf{Sản phẩm bàn giao chính} \\
+\midrule
+Hoàng Công (Leader) & 20\% & Repo, \texttt{DATA\_CONTRACT.md}, \texttt{verify\_schema.py}, EDA Step 1--3, \texttt{evaluate.py}, \texttt{error\_analysis.py}, Streamlit App 4 Tab, báo cáo \LaTeX{} \& slide bảo vệ \\
+Hải Anh (TV1) & 20\% & \texttt{normalize\_raw.py}, \texttt{build\_step1\_3.py}, 4 bảng \texttt{data/processed/*.parquet}, \texttt{qa\_downstream.py}, \texttt{repro\_check.py} \\
+Công Anh (TV2) & 20\% & \texttt{src/clustering.py}, \texttt{user\_clusters.parquet}, \texttt{src/reranker\_lgbm.py}, \texttt{recs\_lgbm.parquet} \\
+Huy Hoàng (TV3) & 20\% & \texttt{src/mine\_rules.py}, \texttt{rules\_by\_cluster.parquet}, \texttt{seq\_patterns\_by\_cluster.parquet}, \texttt{src/rule\_scorer.py} \\
+Minh Huy (TV4) & 20\% & \texttt{src/cf\_als\_retrieval.py}, \texttt{candidates\_val\_test.parquet}, Tầng 1 \& Hybrid trong \texttt{recs\_output.parquet} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

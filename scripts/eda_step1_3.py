@@ -263,7 +263,7 @@ def generate(
     # represent the complete observed history and no target masking is needed.
     old_events = train_events.filter(pl.col("user_session").is_not_null())
     old_sessions = (
-        old_events.group_by("user_session")
+        old_events.group_by(["user_id", "user_session"])
         .agg(
             [
                 pl.len().alias("event_count"),
