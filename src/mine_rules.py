@@ -169,8 +169,10 @@ def run_fp_growth_pipeline(
             for b in cat_baskets_raw
             if b is not None and len(b) > 0
         ]
-        # Lọc các giỏ có ít nhất 1 item
+        # Lọc các giỏ có ít nhất 1 item (mẫu số support là số giỏ hợp lệ sau khi bỏ 'unknown' của cụm)
+        n_total_cluster_sessions = cluster_data.height
         cat_baskets = [b for b in cat_baskets if len(b) >= 1]
+        print(f"    - Cụm {cid} [category]: {len(cat_baskets):,}/{n_total_cluster_sessions:,} giỏ hợp lệ sau lọc 'unknown' (dùng làm mẫu số support).", flush=True)
         
         # Tự động điều chỉnh min_support nếu số giỏ nhỏ để đảm bảo sinh được luật có ý nghĩa
         cur_min_sup_cat = min_support_cat
@@ -202,7 +204,9 @@ def run_fp_growth_pipeline(
             for b in item_baskets_raw
             if b is not None and len(b) > 0
         ]
+        # Mẫu số support là số giỏ hợp lệ sau khi lọc Top-N Frequent Item của cụm
         item_baskets = [b for b in item_baskets if len(b) >= 1]
+        print(f"    - Cụm {cid} [item]: {len(item_baskets):,}/{n_total_cluster_sessions:,} giỏ hợp lệ sau lọc Top-{top_n_items} (dùng làm mẫu số support).", flush=True)
 
         cur_min_sup_item = min_support_item
         item_rules = mine_fp_growth_for_cluster(
@@ -284,8 +288,10 @@ def run_sequential_patterns_pipeline(
     min_count: int = 5,
 ) -> pl.DataFrame:
     """
-    Thực thi Khai phá chuỗi chuyển tiếp Next-Item Transition Matrix (A -> B) theo từng cụm.
-    Tính xác suất chuyển tiếp: P(target_item | source_item) = Count(A -> B) / Count(A xuất hiện có bước tiếp)
+    Thực thi Khai phá chuỗi chuyển tiếp liền kề 1 bước Next-Item Transition Matrix (A -> B) theo từng cụm.
+    Ghi chú: Sử dụng ma trận chuyển tiếp liền kề 1 bước (tối đa 15 item gần nhất, loại bỏ self-loop A -> A)
+    để tối ưu bộ nhớ 8GB RAM thay cho thuật toán PrefixSpan đầy đủ.
+    Tính xác suất chuyển tiếp: P(target_item | source_item) = Count(A -> B) / Count(A xuất hiện có bước tiếp sang item khác)
     Lọc count >= min_count.
     """
     print("\n--- BẮT ĐẦU NHÁNH 2: SEQUENTIAL PATTERN (NEXT-ITEM TRANSITION) THEO CỤM ---")
@@ -308,6 +314,9 @@ def run_sequential_patterns_pipeline(
             for i in range(len(seq_trimmed) - 1):
                 src = int(seq_trimmed[i])
                 tgt = int(seq_trimmed[i + 1])
+                if src == tgt:
+                    # Loại bỏ hoàn toàn self-loop A -> A
+                    continue
                 pair_counts[(src, tgt)] += 1
                 source_totals[src] += 1
 
