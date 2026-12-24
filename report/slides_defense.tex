@@ -1,0 +1,300 @@
+% !TEX program = pdflatex
+% Compile on Overleaf or locally with: pdflatex slides_defense.tex && pdflatex slides_defense.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+
+\title[eCom RecSys Hybrid]{Khai phá Hành vi Mua sắm eCommerce \&\\Hệ Khuyến nghị Hybrid theo Cụm Khách hàng}
+\subtitle{REES46 \texttt{2019-Oct.csv} (5.67 GB -- 42.45 triệu sự kiện) $\cdot$ Global Time Split 17/7/7}
+\author[Nhóm 5 thành viên]{Hoàng Công (Leader) \and Hải Anh (TV1) \and Công Anh (TV2)\\Huy Hoàng (TV3) \and Minh Huy (TV4)}
+\institute{UET -- Khai phá và Phân tích Dữ liệu}
+\date{Tháng 12, 2026}
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+\end{frame}
+
+\begin{frame}{1. Bài toán \& Kiến trúc Hệ thống}
+    \footnotesize
+    \textbf{Mục tiêu:} Khai phá hành vi từ \texttt{2019-Oct.csv} (5.67 GB) $\rightarrow$ Phân khúc \& luật theo cụm $\rightarrow$ Hệ khuyến nghị 2 tầng đánh giá chuẩn \textbf{Global Time Split 17/7/7} (0\% rò rỉ thời gian, 0\% cắt ngang phiên).
+    \vspace{0.4em}
+    \begin{center}
+    \resizebox{0.98\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=0.45cm and 0.55cm,
+        box/.style={rectangle, rounded corners=4pt, draw=#1!70!black, fill=#1!10, thick, minimum width=2.8cm, minimum height=1.05cm, align=center, font=\scriptsize},
+        expbox/.style={rectangle, rounded corners=4pt, draw=purple!70!black, fill=purple!8, thick, dashed, minimum width=3.1cm, minimum height=0.95cm, align=center, font=\scriptsize},
+        arr/.style={-{Stealth[length=2mm]}, thick, draw=black!75}
+    ]
+        \node[box=gray] (raw) {\textbf{Raw Log}\\ \texttt{2019-Oct.csv}\\ (42.45M dòng)};
+        \node[box=blue, right=of raw] (s13) {\textbf{Step 1--3 (TV1)}\\ Bot + Phiên $>30$p\\ \textbf{Split 17/7/7}};
+        \node[box=teal, right=of s13] (s4) {\textbf{Step 4 (TV2)}\\ K-Means $K{=}4$\\ + Cụm $-1$ Cold};
+        \node[box=cyan, right=of s4] (s5) {\textbf{Step 5 (TV3)}\\ FP-Growth (1,261)\\ + Chuỗi (0 loop)};
+
+        \node[box=orange, below=0.85cm of s5] (s6a) {\textbf{Step 6 Tầng 1 (TV4)}\\ Item-CF (Shrink $\lambda{=}15$)\\ + ALS + Rule (55k items)};
+        \node[box=green, left=of s6a] (s6b) {\textbf{Step 6 Tầng 2 (TV2)}\\ LightGBM Reranker\\ 36 features $\rightarrow$ Top-20};
+        \node[box=blue, left=of s6b] (s7) {\textbf{Step 6--7 (Leader)}\\ Evaluate + Error\\ + Streamlit 4 Tabs};
+        \node[expbox, left=of s7] (exp) {\textbf{Mở rộng}\\ \texttt{EXP3} (Discovery)\\ \texttt{EXP4} (Re-engage)};
+
+        \draw[arr] (raw) -- (s13);
+        \draw[arr] (s13) -- (s4);
+        \draw[arr] (s4) -- (s5);
+        \draw[arr] (s13.north) -- ++(0,0.32) -| (s5.north);
+        \draw[arr] (s5) -- (s6a);
+        \draw[arr] (s4.south) -- ++(0,-0.26) -| ([xshift=-0.45cm]s6a.north);
+        \draw[arr] (s13.south) -- ++(0,-0.46) -| ([xshift=-0.95cm]s6a.north);
+        \draw[arr] (s6a) -- (s6b);
+        \draw[arr] (s6b) -- (s7);
+        \draw[arr, dashed, draw=purple!75!black] (s6a.south) -- ++(0,-0.38) -| (exp.south);
+    \end{tikzpicture}%
+    }
+    \end{center}
+    \vspace{0.2em}
+    \scriptsize \textit{Toàn bộ 11 tệp trung gian chuẩn hóa bằng \texttt{DATA\_CONTRACT.md} (Parquet) với khóa ghép \texttt{(user\_id, split)}.}
+\end{frame}
+
+\begin{frame}{2. Làm sạch 5.67 GB \& Global Time Split 17/7/7 (Không Cắt Phiên)}
+    \begin{center}
+    \resizebox{0.92\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\scriptsize,
+        cutoff/.style={red!75!black, very thick, dashed}
+    ]
+        \node[anchor=east, font=\scriptsize\bfseries] at (-0.2, 1.85) {\texttt{train} (51,864 u)};
+        \node[anchor=east, font=\scriptsize\bfseries] at (-0.2, 1.05) {\texttt{val} (29,762 u)};
+        \node[anchor=east, font=\scriptsize\bfseries] at (-0.2, 0.25) {\texttt{test} (27,069 u)};
+
+        \fill[blue!18, draw=blue!70!black, thick] (0, 1.58) rectangle (6.8, 2.12);
+        \fill[blue!35, draw=blue!80!black, thick] (4.0, 1.58) rectangle (6.8, 2.12);
+        \node at (2.0, 1.85) {\texttt{full} (01--10/10)};
+        \node[font=\tiny\bfseries] at (5.4, 1.85) {Trend 7d (11--17)};
+
+        \fill[teal!18, draw=teal!70!black, thick] (0, 0.78) rectangle (6.8, 1.32);
+        \fill[orange!30, draw=orange!80!black, thick] (6.8, 0.78) rectangle (9.6, 1.32);
+        \node at (3.4, 1.05) {\texttt{observed\_history} (17 ngày)};
+        \node[font=\tiny\bfseries] at (8.2, 1.05) {\texttt{target} (7d)};
+
+        \fill[teal!18, draw=teal!70!black, thick] (0, -0.02) rectangle (9.6, 0.52);
+        \fill[green!28, draw=green!60!black, thick] (9.6, -0.02) rectangle (12.4, 0.52);
+        \node at (4.8, 0.25) {\texttt{observed\_history} (24 ngày: 01--24/10)};
+        \node[font=\tiny\bfseries] at (11.0, 0.25) {\texttt{target} (7d)};
+
+        \draw[-{Stealth[length=2mm]}, thick] (0, -0.42) -- (12.8, -0.42);
+        \foreach \x/\lbl in {0/01/10, 4.0/11/10, 6.8/18/10, 9.6/25/10, 12.4/31/10} {
+            \draw[thick] (\x, -0.34) -- (\x, -0.50);
+            \node[below, font=\tiny] at (\x, -0.50) {\lbl};
+        }
+        \draw[cutoff] (6.8, -0.35) -- (6.8, 2.35);
+        \draw[cutoff] (9.6, -0.35) -- (9.6, 2.35);
+        \node[above, text=red!75!black, font=\tiny\bfseries] at (6.8, 2.35) {18/10 00:00 (-3 phiên)};
+        \node[above, text=red!75!black, font=\tiny\bfseries] at (9.6, 2.35) {25/10 00:00 (-3 phiên)};
+    \end{tikzpicture}%
+    }
+    \end{center}
+    \vspace{-0.4em}
+    \begin{table}
+    \centering
+    \scriptsize
+    \begin{tabular}{lrlr}
+        \toprule
+        \textbf{Làm sạch thô} & \textbf{Quy mô} & \textbf{Cấu trúc 17/7/7 (80k mẫu)} & \textbf{Quy mô} \\
+        \midrule
+        Gốc $\rightarrow$ loại giá $\le 0$ \& 423 Bot & 42.30M dòng / 3.02M u & Test Warm / New (\texttt{zero\_hist}) & 14,792 (54.6\%) / 12,277 (45.4\%) \\
+        Phiên biên bị loại (0\% cắt phiên) & 6 / 206,007 (0.003\%) & Catalog (Freq / Rare / Unseen) & 74,675 (10.1k / 44.9k / 19.6k) \\
+        \bottomrule
+    \end{tabular}
+    \end{table}
+    \vspace{-0.3em}
+    \scriptsize \textbf{QA tự động:} \texttt{verify\_step1\_3} \& \texttt{qa\_downstream --require-downstream}: \textbf{PASS} (36/36 feature LightGBM độc lập 100\% \texttt{target\_future}).
+\end{frame}
+
+\begin{frame}{3. EDA \& Tái định nghĩa Phiên ($>30$ phút)}
+    \begin{columns}
+        \column{0.50\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{step1_3_eda/01_event_funnel.png}
+        \vspace{0.3em}
+        \footnotesize 1,078,060 view $\cdot$ 24,580 cart $\cdot$ 19,539 purchase
+        \column{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{step1_3_eda/07_session_duration_comparison.png}
+        \vspace{0.3em}
+        \footnotesize
+        \begin{tabular}{lrr}
+            \toprule
+            \textbf{Train (01--17/10)} & \textbf{Gốc} & \textbf{$>30$p} \\
+            \midrule
+            Số phiên & 132,645 & 112,303 \\
+            Duration TB (s) & 847.51 & 354.37 \\
+            Duration Median (s) & 68 & 102 \\
+            Purchase rate & 7.03\% & 7.67\% \\
+            \bottomrule
+        \end{tabular}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{4. Phân cụm Khách hàng (Step 4) \& Luật theo Cụm (Step 5)}
+    \begin{columns}
+        \column{0.52\textwidth}
+        \textbf{K-Means ($K=4$, fit trên 51,864 Train users)}
+        \begin{table}
+        \footnotesize
+        \begin{tabular}{clr}
+            \toprule
+            \textbf{ID} & \textbf{Cụm (Train 01--17/10)} & \textbf{Users} \\
+            \midrule
+            0 & \texttt{Cart\_Hesitant\_Explorers} & 29,008 \\
+            1 & \texttt{Casual\_Window\_Shoppers} & 15,535 \\
+            2 & \texttt{Regular\_Active\_Buyers} & 2,346 \\
+            3 & \texttt{VIP\_High\_Spenders} & 4,975 \\
+            \midrule
+            $-1$ & \texttt{Zero\_History\_Cold\_Start} (Val+Test) & 28,135 \\
+            \bottomrule
+        \end{tabular}
+        \end{table}
+        \scriptsize \textit{Cơ sở chọn $K=4$: Silhouette = \textbf{0.3983} (cao nhất trong $K=3..8$), Davies-Bouldin = \textbf{1.0815} (thấp nhất), NMI vs GMM = \textbf{0.5530}.}
+        \column{0.46\textwidth}
+        \textbf{Luật \& Chuỗi sạch theo cụm (Step 5)}
+        \begin{itemize}
+            \item \textbf{1,261} luật FP-Growth (12 category, 1,249 item): C0=10, C1=172, C2=1,001, C3=78.
+            \item \textbf{2,927} cặp chuyển tiếp $A \rightarrow B$ (\textbf{0 self-loop} $A \rightarrow A$).
+            \item \texttt{rule\_scorer.py}: kiểm tra đủ vế trái (\texttt{issubset}), kích hoạt trên \textbf{260,890 / 2,841,550} ứng viên (\textbf{23,515} giải thích ``Luật cụm'').
+            \item \textbf{Ablation Step 5 (Test):} +Luật cụm nâng \texttt{NDCG@10} \textbf{+6.35\%} (\texttt{0.0644 $\rightarrow$ 0.0685}; cụm C1 tăng \textbf{+25.3\%}).
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{5. Core Benchmark 5 Mô hình (Global Time Split 17/7/7, $K=10$)}
+    \begin{table}
+    \centering
+    \footnotesize
+    \begin{tabular}{lrrrrrr}
+        \toprule
+        & \multicolumn{2}{c}{\textbf{ALL (27,069 u)}} & \multicolumn{2}{c}{\textbf{Warm (14,792 u)}} & \multicolumn{2}{c}{\textbf{Active $>$3 (11,320 u)}} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+        \textbf{Mô hình (Discovery)} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{HR@10} & \textbf{NDCG@10} \\
+        \midrule
+        \textbf{\texttt{lightgbm}} & \textbf{17.70\%} & \textbf{0.0574} & \textbf{17.85\%} & \textbf{0.0493} & \textbf{19.09\%} & \textbf{0.0505} \\
+        \texttt{hybrid} & 16.79\% & 0.0542 & 16.19\% & 0.0438 & 17.43\% & 0.0449 \\
+        \texttt{item\_cf} (Shrinkage $\lambda=15$) & 9.03\% & 0.0253 & 16.48\% & 0.0463 & 18.09\% & 0.0488 \\
+        \texttt{als} (Fold-in) & 7.52\% & 0.0197 & 13.69\% & 0.0360 & 14.83\% & 0.0373 \\
+        \texttt{popularity} & 16.51\% & 0.0553 & 15.67\% & 0.0457 & 15.42\% & 0.0423 \\
+        \bottomrule
+    \end{tabular}
+    \end{table}
+    \begin{alertblock}{Phương án 3 (Toàn bộ 55,070 Train items) \& Kiểm định chống hoang tưởng}
+        \begin{itemize}
+            \item \textbf{0\% Unseen leakage} (0/2,706,900 dòng gợi ý món chưa ra mắt). \texttt{Item-CF} dùng Shrinkage Cosine ($\frac{n_{ij}}{n_{ij}+15}$) diệt tương đồng ảo trên nhóm Rare, vượt \texttt{popularity} trên Warm Users (\textbf{16.48\%} vs 15.67\%).
+            \item \texttt{lightgbm} đứng \textbf{\#1 trên mọi lát cắt} (vượt \texttt{popularity} \textbf{+23.8\%} trên Active Users; nhóm \texttt{Rare} chỉ chiếm \textbf{1.74\%} Top-10 Warm, không hoang tưởng). Benchmark \texttt{item\_cf}/\texttt{als}/\texttt{hybrid} giữ nguyên độc lập toàn catalog.
+        \end{itemize}
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{6. Phân tích Lỗi \& Cold-Start (5 Nhóm Mức độ Tương tác)}
+    \begin{center}
+        \includegraphics[width=0.86\textwidth]{figures/05_error_coldstart_analysis.png}
+    \end{center}
+    \footnotesize
+    \textbf{Zero-history (0 event, 12,277 u):} \texttt{lightgbm}/\texttt{hybrid}/\texttt{popularity} đều đạt \texttt{HR@10 = 17.52\%} (fallback).\\
+    \textbf{Medium (4--15, 5,311 u) \& High (16--30, 2,551 u):} \texttt{lightgbm} đạt \textbf{19.00\%} \& \textbf{19.60\%} vs \texttt{popularity} (16.74\% \& 15.17\%).\\
+    \textbf{Power ($>30$, 3,458 u):} \texttt{lightgbm} đạt \textbf{18.85\%} (\textbf{+39.0\%} so với \texttt{popularity} 13.56\%).
+\end{frame}
+
+\begin{frame}{7. Mở rộng (1/2): Nâng cấp \textit{Discovery} (\texttt{EXP3}, \texttt{exclude\_seen=True})}
+    \begin{table}
+    \centering
+    \footnotesize
+    \begin{tabular}{lrrrrrr}
+        \toprule
+        & \multicolumn{2}{c}{\textbf{ALL (27,069 u)}} & \multicolumn{2}{c}{\textbf{Warm (14,792 u)}} & \multicolumn{2}{c}{\textbf{Active $>$3 (11,320 u)}} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+        \textbf{Phiên bản (17/7/7 sạch)} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{HR@10} & \textbf{NDCG@10} \\
+        \midrule
+        \texttt{popularity} (repo) & 16.51\% & 0.0553 & 15.67\% & 0.0457 & 15.42\% & 0.0423 \\
+        \texttt{lightgbm} Top-50 (repo) & 17.70\% & 0.0574 & 17.85\% & 0.0493 & 19.09\% & 0.0505 \\
+        \textbf{\texttt{EXP3} (+Co-visit, Cat/Br, Trend 7d)} & \textbf{19.26\%} & \textbf{0.0632} & \textbf{20.70\%} & \textbf{0.0598} & \textbf{22.00\%} & \textbf{0.0611} \\
+        \bottomrule
+    \end{tabular}
+    \end{table}
+    \begin{block}{Phát hiện quan trọng từ Feature Importance (\texttt{EXP3})}
+        \begin{itemize}
+            \item \textbf{Trend 7 ngày cuối Train (\texttt{11--17/10})} hoàn toàn sạch leakage (nằm trước mốc Val \texttt{18/10} \& Test \texttt{25/10}).
+            \item \textbf{Top Feature Importance (gain):} \texttt{retrieval\_rank} (\textbf{25,651}) \& \texttt{hybrid\_score} (\textbf{9,495}) dẫn đầu -- khẳng định trong bài toán dự đoán dài hạn 7 ngày, tầng \textbf{ALS + Item-CF + Luật cụm} là động lực cốt lõi, vượt \texttt{popularity} \textbf{+32.1\%} (Warm) và \textbf{+42.7\%} (Active).
+            \item \textbf{Kiểm định Rare/Unseen:} \texttt{Unseen = 0}, \texttt{Rare} chỉ chiếm \textbf{2.32\%} Top-10 Warm (Precision \textbf{1.37\%}).
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{8. Mở rộng (2/2): Nhánh \textit{Re-engagement} (\texttt{EXP4}, \texttt{allow\_seen=True})}
+    \begin{alertblock}{Lưu ý phương pháp luận}
+        \texttt{EXP4} (\texttt{allow\_seen=True}, cho phép nhắc lại món đã xem) là \textbf{kịch bản nghiệp vụ song song} (\textit{``Xem lại sản phẩm bạn vừa quan tâm''}), \textbf{không so thắng--thua trực tiếp} với nhánh \textit{Discovery} (Slide 5 \& 7).
+    \end{alertblock}
+    \begin{table}
+    \centering
+    \footnotesize
+    \begin{tabular}{lrrrrr}
+        \toprule
+        \textbf{Kịch bản \texttt{EXP4} (17/7/7)} & \textbf{Users} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{HR@20} & \textbf{Tỷ lệ món cũ} \\
+        \midrule
+        \textbf{ALL Test Users} & 27,069 & \textbf{30.37\%} & \textbf{0.1285} & \textbf{35.82\%} & 29.0\% \\
+        \textbf{Warm Users (\texttt{01--24/10})} & 14,792 & \textbf{41.04\%} & \textbf{0.1794} & \textbf{46.48\%} & 53.0\% \\
+        \textbf{Active Users ($>3$ events)} & 11,320 & \textbf{45.17\%} & \textbf{0.1906} & \textbf{50.87\%} & -- \\
+        \bottomrule
+    \end{tabular}
+    \end{table}
+    \begin{block}{Cơ chế tự cân bằng \& Giá trị nghiệp vụ}
+        Trên tập Test, \textbf{37.8\% Warm Users} (5,589/14,792) quay lại sản phẩm từng xem trong 7 ngày sau. Mô hình \texttt{EXP4} tự động cân bằng \textbf{53\% nhắc lại + 47\% khám phá mới} ở Top-10 Warm (Top features: \texttt{seen\_recency\_rank}, \texttt{item\_trend7\_log}, \texttt{seen\_hrs\_ago\_log}), nhóm \texttt{Rare} đạt Precision \textbf{6.48\%} nhờ bám đúng sản phẩm user quan tâm.
+    \end{block}
+\end{frame}
+
+\begin{frame}{9. Live Demo: Streamlit Backtesting Dashboard}
+    \begin{itemize}
+        \item \textbf{Tab 1:} KPI (\texttt{79,999} unique users, \texttt{74,675} sản phẩm), phễu chuyển đổi, giờ/ngày, so sánh session gốc vs $>30$ phút (Train), chân dung 4 cụm RFM.
+        \item \textbf{Tab 2:} Tra cứu \textbf{1,261} luật FP-Growth \& \textbf{2,927} chuỗi chuyển tiếp $A \rightarrow B$ (0 self-loop) theo cụm và ngưỡng Lift.
+        \item \textbf{Tab 3:} Benchmark 5 mô hình ($K=5,10,20$) theo 5 nhóm user (\texttt{all}, \texttt{warm\_users}, \texttt{active\_users}, \texttt{cold\_start}, \texttt{zero\_history}), biểu đồ lỗi và 20 showcase users duy nhất.
+        \item \textbf{Tab 4 (Core Demo):} Chọn Test User (vd \texttt{513315832} -- \texttt{lightgbm}, \texttt{NDCG@10 = 1.00}, hoặc \texttt{562640691} -- \texttt{item\_cf}, 4/4 HIT, \texttt{NDCG@10 = 1.00}) $\rightarrow$ hiển thị lịch sử \texttt{01--24/10}, cụm \& luật kích hoạt, Top-K gợi ý và đối chiếu Ground Truth \texttt{25--31/10}.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{10. Điểm mạnh Kỹ thuật, Hướng Phát triển \& Đóng góp Nhóm}
+    \begin{columns}
+        \column{0.52\textwidth}
+        \textbf{Điểm mạnh kỹ thuật của hệ thống}
+        \begin{itemize}
+            \item \textbf{Global Time Split 17/7/7} tròn tuần, \textbf{0\% cắt ngang phiên}, QA kiểm chứng tự động 0\% leakage.
+            \item \textbf{Step 4--5 sạch:} Tách cụm \texttt{-1} (\texttt{zero\_history}), 0\% \textit{self-loop} ($A \rightarrow A$), kiểm tra đủ vế trái \texttt{issubset}.
+            \item \textbf{Step 6 công bằng:} 100\% Train catalog (55,070 items) + Shrinkage Cosine $\lambda=15$, giữ benchmark độc lập toàn catalog, 0\% gợi ý Unseen.
+        \end{itemize}
+        \textbf{Hướng phát triển:} Kết hợp đặc trưng ảnh/văn bản (Two-Tower) cho \texttt{Unseen Item} (13.2\% target Test) và \texttt{zero\_history} (45.4\% Test users).
+        \column{0.46\textwidth}
+        \textbf{Đóng góp (20\% mỗi thành viên)}
+        \begin{itemize}
+            \item \textbf{Hoàng Công:} Contract, EDA, Evaluate, Error Analysis, Nghiên cứu \texttt{EXP3}/\texttt{EXP4}, App, Slide/\LaTeX{}
+            \item \textbf{Hải Anh:} ETL 5.67 GB, Global Split 17/7/7, QA
+            \item \textbf{Công Anh:} Clustering $K=4$, LightGBM Reranker
+            \item \textbf{Huy Hoàng:} FP-Growth, Sequential, Rule Scorer, Ablation
+            \item \textbf{Minh Huy:} Item-CF (Shrinkage), ALS Fold-in, Hybrid
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Cảm ơn \& Q\&A}
+    \begin{center}
+        \Large \textbf{Cảm ơn thầy/cô và các bạn đã lắng nghe!}\\[1em]
+        \normalsize Sẵn sàng trả lời câu hỏi phản biện \& chạy lại Live Demo trên Streamlit.
+    \end{center}
+\end{frame}
+
+\end{document}

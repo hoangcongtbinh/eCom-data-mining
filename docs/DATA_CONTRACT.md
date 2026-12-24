@@ -35,9 +35,13 @@
    - Thời gian (`event_time`, `session_start_time`, `session_end_time`): `timestamp[us]` (hoặc `datetime64[ns, UTC]`).
    - Cột điểm, giá trị số thực (`price`, `score`, `lift`, `recency`...): `float64` hoặc `float32`.
    - Cột phân loại (`split`, `split_part`, `cluster_name`, `event_type`): `string`.
-4. **Quy tắc Chống Data Leakage (BẮT BUỘC):**
-   - Tập `train`: 80% User (xem 100% lịch sử sự kiện). Cột `split = 'train'`, `split_part = 'full'`.
-   - Tập `val` (10% User) & `test` (10% User): Cắt dòng thời gian 70% đầu (`split_part = 'observed_history'`) và 30% cuối (`split_part = 'target_future'`).
+4. **Quy tắc Chống Data Leakage & Cấm Cắt Ngang Phiên (BẮT BUỘC — Global Time Split `17/7/7`):**
+   - Mẫu nghiên cứu gồm `80,000` non-bot User được chọn xác định theo hash `user_id` (`seed = 42`). Toàn bộ phiên (`> 30` phút) được tái định nghĩa trên dòng thời gian đầy đủ của mỗi user **trước** khi cắt mốc.
+   - Hai mốc thời gian toàn cục: `T_TRAIN_END = 2019-10-18 00:00:00 UTC` và `T_VAL_END = 2019-10-25 00:00:00 UTC`. Các phiên vắt qua ranh giới (`session_start < T <= session_end`, `6 / 206,007` phiên ≈ `0.003%`) được loại bỏ khỏi split tương ứng để đảm bảo đồng thời **0% cắt ngang phiên** và **ranh giới thời gian tuyệt đối `max(observed_history) < T <= min(target_future)`**:
+     - Tập `train`: các phiên hoàn chỉnh kết thúc `< 2019-10-18` (`01–17/10`, `split_part = 'full'`).
+     - Tập `val`: mọi user có phiên hoàn chỉnh trong `[18/10, 25/10)` (`target_future`, tròn 7 ngày), với `observed_history` là các phiên kết thúc `< 18/10` (17 ngày).
+     - Tập `test`: mọi user có phiên hoàn chỉnh từ `25/10` trở đi (`target_future`, tròn 7 ngày), với `observed_history` là các phiên kết thúc `< 25/10` (24 ngày).
+   - Cùng 1 `user_id` được phép xuất hiện ở cả `train`, `val`, `test`, do đó khóa chính của `users_features.parquet` và `user_clusters.parquet` là **`(user_id, split)`**.
    - **Tất cả các mô hình (Clustering, Rule Mining, RecSys Inference, Feature Reranker)** khi chạy trên Val/Test chỉ được phép nhìn thấy `split_part = 'observed_history'`. Phần `target_future` chỉ dùng để chấm điểm (Evaluation).
 
 5. **Bot/Crawler audit:** Raw CSV không bị sửa hoặc xóa. Vì dữ liệu không có
@@ -115,9 +119,10 @@ nhất `50` event trên mỗi `user_session` gốc. `build_step1_3.py` loại c�
 có `is_bot=true` trước khi tạo bốn bảng bàn giao.
 
 #### 2.1. `data/processed/products_meta.parquet`
-Bảng thông tin thuộc tính sản phẩm và thống kê tổng hợp toàn sàn trong tháng 10.
-* **Số dòng dự kiến:** ~50,000 – 150,000 items.
+Bảng thông tin thuộc tính sản phẩm và thống kê tổng hợp trên tập Train (`< 2019-10-18`). Thuộc tính tĩnh (`category_id`, `category_code`, `brand`, `price`) ưu tiên tính từ Train, chỉ fallback sang phần sau cho các `Unseen Item` nhằm phục vụ đánh giá & hiển thị mà không gây rò rỉ giá tương lai.
+* **Số dòng thực tế (`17/7/7`):** `74,675` items (`10,131` Frequent, `44,939` Rare, `19,605` Unseen).
 * **Được dùng bởi:** Step 5 (Huy Hoàng), Step 6 (Công Anh, Minh Huy), Step 7 Streamlit (Hoàng Công).
+* **Lưu ý Catalog Tầng 1 (Phương án 3):** `cf_als_retrieval.py` mặc định đưa **100% sản phẩm đã xuất hiện trong Train (`train_interactions >= 1`: `55,070` items)** vào ma trận CF/ALS (kết hợp **Shrinkage Cosine** $\lambda=15$ ở Item-CF để triệt tiêu tương đồng ảo trên nhóm Rare, chỉ loại `Unseen Item` chưa tồn tại trước `18/10`). Cột `eligible_for_training` (`train_interactions >= 10`) vẫn được giữ nguyên làm cờ phân tầng `Frequent Item` phục vụ đánh giá song song **Full-target** vs **Warm-item**.
 
 | Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -137,17 +142,19 @@ Bảng thông tin thuộc tính sản phẩm và thống kê tổng hợp toàn 
 ---
 
 #### 2.2. `data/processed/users_features.parquet`
-Bảng vector đặc trưng cấp độ User phục vụ gom cụm RFM (Step 4) và làm feature cho Reranker (Step 6).
-* **Số dòng dự kiến:** Bằng tổng số User sau khi lọc (50,000 – 100,000 users).
+Bảng vector đặc trưng cấp độ `(user_id, split)` phục vụ gom cụm RFM (Step 4) và làm feature cho Reranker (Step 6).
+* **Số dòng thực tế (`17/7/7`):** `108,695` dòng (`51,864` train + `29,762` val + `27,069` test; `79,999` user duy nhất).
 * **Được dùng bởi:** Step 4 (Công Anh), Step 6 LightGBM (Công Anh), Step 7 Streamlit (Hoàng Công).
 * **LƯU Ý CHỐNG DATA LEAKAGE:** 
-  * Với `split == 'train'`: Các chỉ số tính trên 100% sự kiện.
-  * Với `split in ('val', 'test')`: Các chỉ số **CHỈ ĐƯỢC TÍNH trên 70% sự kiện đầu (`observed_history`)**. Tuyệt đối không để lộ 30% cuối vào đây.
+  * Khóa chính là **`(user_id, split)`**.
+  * Với `split == 'train'`: Các chỉ số tính trên các phiên kết thúc `< 2019-10-18` (mốc `recency_days` là `2019-10-18 00:00 UTC`).
+  * Với `split == 'val'`: Chỉ tính trên `observed_history` (`< 2019-10-18`, mốc `recency_days` là `2019-10-18 00:00 UTC`).
+  * Với `split == 'test'`: Chỉ tính trên `observed_history` (`< 2019-10-25`, mốc `recency_days` là `2019-10-25 00:00 UTC`). Tuyệt đối không để lộ `target_future` vào đây.
 
 | Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `user_id` | `int64` | `PK`, không null | Mã định danh khách hàng |
-| `split` | `string` | `'train'`, `'val'`, `'test'` | Nhóm phân chia (tỉ lệ 80 / 10 / 10) |
+| `user_id` | `int64` | `PK` cùng `split`, không null | Mã định danh khách hàng |
+| `split` | `string` | `'train'`, `'val'`, `'test'` | Cửa sổ thời gian toàn cục (`17 / 7 / 7` ngày) |
 | `is_active_user` | `boolean` | `total_events >= 5` | Cờ Active User tính trên lịch sử được phép sử dụng |
 | `activity_group` | `string` | `zero_history`, `cold_start_few_shot`, `low_activity`, `medium_activity`, `high_activity` | Nhóm mức độ hoạt động |
 | `has_observed_history` | `boolean` | `total_events > 0` | User có lịch sử được phép sử dụng hay không |
@@ -177,7 +184,7 @@ có nghĩa mọi session đều dài hơn 30 phút.
 
 | Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `session_id` | `string` | `PK`, format: `{user_id}_{sess_idx}` | Mã định danh phiên mới tái định nghĩa |
+| `session_id` | `string` | `PK`, format: `{split}_{user_id}_{global_sess_idx}` | Mã định danh phiên toàn cục (không vắt qua mốc cắt) |
 | `user_id` | `int64` | `FK` trỏ vào `users_features` | Mã định danh khách hàng |
 | `split` | `string` | `'train'`, `'val'`, `'test'` | Kế thừa từ `users_features.split` |
 | `history_scope` | `string` | Train = `full`; Val/Test = `observed_history` | Phạm vi lịch sử được phép dùng để tạo session |
@@ -201,7 +208,7 @@ Bảng ma trận tương tác User-Item tính điểm Implicit Feedback.
 | `user_id` | `int64` | `FK` trỏ vào `users_features` | Mã định danh khách hàng |
 | `product_id` | `int64` | `FK` trỏ vào `products_meta` | Mã định danh sản phẩm |
 | `split` | `string` | `'train'`, `'val'`, `'test'` | Kế thừa từ User |
-| `split_part` | `string` | `'full'`, `'observed_history'`, `'target_future'` | • `train`: `'full'`<br>• `val`/`test`: `'observed_history'` (70% đầu) hoặc `'target_future'` (30% cuối) |
+| `split_part` | `string` | `'full'`, `'observed_history'`, `'target_future'` | • `train`: `'full'` (`01–17/10`)<br>• `val`: `'observed_history'` (`01–17/10`) / `'target_future'` (`18–24/10`)<br>• `test`: `'observed_history'` (`01–24/10`) / `'target_future'` (`25–31/10`) |
 | `interaction_score` | `float64` | $> 0$ (vd: `1.0`, `3.5`, `5.0`) | Điểm tổng hợp hành vi:<br>`view`=1.0, `cart`=2.5, `purchase`=5.0 (nếu tương tác nhiều lần: cộng dồn và log-normalize hoặc chặn trần = 10.0) |
 | `event_counts` | `int32` | $\ge 1$ | Tổng số lần chạm giữa User và Item này trong kỳ quan sát |
 | `last_event_time` | `timestamp` | UTC | Thời điểm tương tác gần nhất giữa User và Item này |
@@ -222,9 +229,9 @@ Bảng kết quả phân cụm và gán nhãn cho toàn bộ User.
 
 | Tên cột | Kiểu dữ liệu | Ràng buộc / Giá trị mẫu | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `user_id` | `int64` | `PK`, `FK` trỏ vào `users_features` | Mã định danh khách hàng |
-| `split` | `string` | `'train'`, `'val'`, `'test'` | Nhóm phân chia |
-| `cluster_id` | `int32` | $0, 1, \dots, K-1$ (vd: $K=4$ hoặc $5$) | Mã số cụm (Cluster ID) |
+| `user_id` | `int64` | `PK` cùng `split`, `FK` trỏ vào `users_features` | Mã định danh khách hàng |
+| `split` | `string` | `'train'`, `'val'`, `'test'` | Nhóm phân chia (`PK` cùng `user_id`) |
+| `cluster_id` | `int32` | `-1` (`Zero_History_Cold_Start`) hoặc $0, 1, \dots, K-1$ ($K=4$) | Mã số cụm (Cluster ID) |
 | `cluster_name` | `string` | Vd: `'VIP_Tech_Buyers'`, `'Sale_Hunters'` | Tên chân dung cụm có ý nghĩa kinh doanh |
 | `distance_to_center`| `float64` | $\ge 0$ | Khoảng cách Euclidean từ vector của user đến tâm cụm chuẩn hóa |
 
@@ -305,7 +312,7 @@ Kết quả gợi ý Top-20 chính thức của từng mô hình cho mỗi Test 
 | `rank` | `int32` | $1 \rightarrow 20$ | Thứ hạng gợi ý từ cao xuống thấp |
 | `product_id` | `int64` | Sản phẩm được gợi ý |
 | `final_score` | `float64` | Điểm số dự đoán cuối cùng của mô hình đó |
-| `is_hit` | `bool` | `True` / `False` | Sản phẩm này có nằm trong 30% `target_future` thật của Test User hay không |
+| `is_hit` | `bool` | `True` / `False` | Sản phẩm này có nằm trong `target_future` (`25–31/10`) của Test User hay không |
 | `explanation` | `string` | Vd: `'Top bán chạy'`, `'Tương đồng iPhone 11'`, `'Luật cụm VIP Tech (Lift=3.2)'` | Giải thích lý do gợi ý (hiển thị trên UI Streamlit) |
 
 ---
@@ -318,7 +325,7 @@ Bảng tổng hợp điểm số Benchmark của tất cả các mô hình.
 | :--- | :--- | :--- | :--- |
 | `model_name` | `string` | `'popularity'`, `'item_cf'`, `'als'`, `'hybrid'`, `'lightgbm'` | Tên mô hình |
 | `metric` | `string` | `'Precision@5'`, `'Precision@10'`, `'Recall@10'`, `'NDCG@10'`, `'HitRate@10'` | Tên thước đo đánh giá |
-| `user_group` | `string` | `'all'`, `'cold_start'` ($\le 3$ clicks), `'active_users'` | Phân nhóm khách hàng để đo độ chịu tải |
+| `user_group` | `string` | `'all'`, `'warm_users'` (`obs > 0`), `'zero_history'` (`obs == 0`), `'cold_start'` ($\le 3$ clicks), `'active_users'` ($> 3$ clicks) | Phân nhóm khách hàng để đo độ chịu tải |
 | `score` | `float64` | Điểm số trung bình trên toàn tập Test |
 
 ---
