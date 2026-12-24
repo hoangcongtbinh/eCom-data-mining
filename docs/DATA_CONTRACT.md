@@ -159,7 +159,7 @@ Bảng vector đặc trưng cấp độ User phục vụ gom cụm RFM (Step 4) 
 | `view_count` | `int64` | $\ge 0$ | Tổng số lượt view |
 | `cart_count` | `int64` | $\ge 0$ | Tổng số lượt add to cart |
 | `purchase_count` | `int64` | $\ge 0$ | Tổng số lượt purchase |
-| `cart_abandonment_rate`| `float64` | $0.0 \rightarrow 1.0$ | Tỉ lệ bỏ giỏ: `(cart_count - purchase_count) / max(cart_count, 1)` |
+| `cart_abandonment_rate`| `float64` | $0.0 \rightarrow 1.0$ | Tỉ lệ bỏ giỏ: `clip((cart_count - purchase_count) / max(cart_count, 1), 0, 1)`; chặn về 0 khi purchase_count lớn hơn cart_count |
 | `avg_session_duration_mins` | `float64` | $\ge 0$ | Thời lượng trung bình mỗi phiên (phút) |
 | `unique_items_count`| `int64` | $\ge 0$ | Số lượng sản phẩm phân biệt mà User đã tương tác |
 | `unique_products` | `int64` | $\ge 0$ | Alias của `unique_items_count` |
