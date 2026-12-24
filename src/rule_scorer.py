@@ -46,10 +46,10 @@ class RuleScorer:
         self.item_to_category: dict[int, str] = {}
         # 2. Sequential transitions: (cluster_id, source_item, target_item) -> transition_prob
         self.seq_transitions: dict[tuple[int, int, int], float] = {}
-        # 3. Item-level rules: (cluster_id, antecedent_item, consequent_item) -> max_lift
-        self.item_rules: dict[tuple[int, int, int], float] = {}
-        # 4. Category-level rules: (cluster_id, antecedent_cat, consequent_cat) -> max_lift
-        self.category_rules: dict[tuple[int, str, str], float] = {}
+        # 3. Item-level rules: (cluster_id, consequent_item) -> list[(antecedents_frozenset, lift)]
+        self.item_rules: dict[tuple[int, int], list[tuple[frozenset[int], float]]] = {}
+        # 4. Category-level rules: (cluster_id, consequent_cat) -> list[(antecedents_frozenset, lift)]
+        self.category_rules: dict[tuple[int, str], list[tuple[frozenset[str], float]]] = {}
 
         self._load_data()
 
@@ -89,25 +89,35 @@ class RuleScorer:
                 cons = [x.strip() for x in con_str.split(",") if x.strip()]
 
                 if level == "item":
-                    for a in ants:
-                        for c in cons:
-                            try:
-                                a_id = int(a)
-                                c_id = int(c)
-                                key = (cid, a_id, c_id)
-                                self.item_rules[key] = max(self.item_rules.get(key, 0.0), lift)
-                            except ValueError:
-                                pass
+                    try:
+                        ant_set = frozenset(int(a) for a in ants)
+                        con_ids = [int(c) for c in cons]
+                    except ValueError:
+                        continue
+                    if not ant_set:
+                        continue
+                    for c_id in con_ids:
+                        self.item_rules.setdefault((cid, c_id), []).append((ant_set, lift))
                 elif level == "category":
-                    for a in ants:
-                        for c in cons:
-                            key = (cid, a, c)
-                            self.category_rules[key] = max(self.category_rules.get(key, 0.0), lift)
+                    ant_set = frozenset(a for a in ants if a != "unknown")
+                    if not ant_set:
+                        continue
+                    for c in cons:
+                        if c != "unknown":
+                            self.category_rules.setdefault((cid, c), []).append((ant_set, lift))
 
     @classmethod
-    def get_instance(cls) -> RuleScorer:
-        if cls._instance is None:
-            cls._instance = RuleScorer()
+    def get_instance(
+        cls,
+        rules_path: str = "data/rules/rules_by_cluster.parquet",
+        seq_path: str = "data/rules/seq_patterns_by_cluster.parquet",
+    ) -> RuleScorer:
+        if (
+            cls._instance is None
+            or cls._instance.rules_path != rules_path
+            or cls._instance.seq_path != seq_path
+        ):
+            cls._instance = RuleScorer(rules_path=rules_path, seq_path=seq_path)
         return cls._instance
 
     def score(
@@ -131,10 +141,12 @@ class RuleScorer:
         cid = int(cluster_id)
         scores: dict[int, float] = {}
 
-        # Lấy category của các observed items
-        observed_cats = [self.item_to_category.get(obs, "unknown") for obs in observed_items]
+        # Lấy tập hợp observed items và category để kiểm tra điều kiện đủ (issubset) cho luật nhiều vế
+        observed_set = {int(obs) for obs in observed_items}
+        observed_cats = {self.item_to_category.get(obs, "unknown") for obs in observed_set}
+        observed_cats.discard("unknown")
         # Lấy item gần nhất trong lịch sử cho sequential
-        last_observed_item = observed_items[-1] if observed_items else None
+        last_observed_item = int(observed_items[-1]) if observed_items else None
 
         for cand in candidate_items:
             cand_id = int(cand)
@@ -151,25 +163,20 @@ class RuleScorer:
                     if trans > seq_score:
                         seq_score = trans
 
-            # 2. Điểm Item-level Rule Lift
+            # 2. Điểm Item-level Rule Lift (bắt buộc user có ĐỦ toàn bộ item ở vế trái: ant_set.issubset(observed_set))
             item_lift = 0.0
-            for obs in observed_items:
-                lift = self.item_rules.get((cid, obs, cand_id), 0.0)
-                if lift > item_lift:
+            for ant_set, lift in self.item_rules.get((cid, cand_id), ()):
+                if ant_set.issubset(observed_set) and lift > item_lift:
                     item_lift = lift
 
-            # 3. Điểm Category-level Rule Lift
+            # 3. Điểm Category-level Rule Lift (bắt buộc user có ĐỦ toàn bộ category ở vế trái)
             cat_lift = 0.0
             if cand_cat != "unknown":
-                for obs_c in observed_cats:
-                    if obs_c != "unknown":
-                        lift = self.category_rules.get((cid, obs_c, cand_cat), 0.0)
-                        if lift > cat_lift:
-                            cat_lift = lift
+                for ant_set, lift in self.category_rules.get((cid, cand_cat), ()):
+                    if ant_set.issubset(observed_cats) and lift > cat_lift:
+                        cat_lift = lift
 
-            # Tổng hợp điểm rule boost (Chuẩn hóa nhẹ lift nếu > 1)
-            # Lift thường từ 1.0 -> 10.0+, ta lấy log1p hoặc scale
-            # Thang điểm boost có ý nghĩa dương
+            # Tổng hợp điểm rule boost: chuẩn hóa tuyến tính phần lift vượt trội max(0.0, lift - 1.0)
             norm_item_lift = max(0.0, item_lift - 1.0) if item_lift > 1.0 else 0.0
             norm_cat_lift = max(0.0, cat_lift - 1.0) if cat_lift > 1.0 else 0.0
 
@@ -188,13 +195,16 @@ def score_candidates_by_rules(
     observed_items: list[int],
     candidate_items: list[int],
     cluster_id: int,
+    rules_path: str = "data/rules/rules_by_cluster.parquet",
+    seq_path: str = "data/rules/seq_patterns_by_cluster.parquet",
 ) -> dict[int, float]:
     """
     Signature hàm chuẩn theo DATA_CONTRACT.md Mục 2.8:
     Trả về dict {product_id: rule_boost_score} dựa trên Lift và Transition Probability
     của cluster_id tương ứng.
+    (Cho phép truyền tùy chọn rules_path / seq_path với default giữ nguyên tương thích.)
     """
-    scorer = RuleScorer.get_instance()
+    scorer = RuleScorer.get_instance(rules_path=rules_path, seq_path=seq_path)
     return scorer.score(observed_items, candidate_items, cluster_id)
 
 

@@ -35,6 +35,11 @@ Tổng cộng sinh được **1,233 luật kết hợp** (`rules_by_cluster.parq
 - **Hạn chế:** Tập `categories_basket` có độ dài trung bình thấp (`1.310`) nên số luật mức `category` còn ít (`11` luật).
 - **Hướng phát triển:** Kết hợp thêm embedding ngữ nghĩa sản phẩm (Item2Vec) để mở rộng luật cho các sản phẩm cold-start.
 
+### 6. Ghi chú sửa lỗi theo `AUDIT.md` (TV3 - Huy Hoàng)
+- **Loại bỏ self-loop `A -> A`:** Đã thêm điều kiện `src != tgt` trong `src/mine_rules.py` khi đếm cặp chuyển tiếp liền kề 1 bước (`item_sequence` tối đa 15 item gần nhất). Làm rõ nhánh Sequential Pattern sử dụng **ma trận chuyển tiếp liền kề 1 bước (`A -> B`)** tối ưu cho máy 8GB RAM thay cho `PrefixSpan`.
+- **Mẫu số tính `support`:** Đã bổ sung log và comment rõ ràng trong `src/mine_rules.py` về mẫu số `support` là số giỏ hợp lệ sau khi lọc bỏ `'unknown'` (mức `category`) và lọc Top-300 `Frequent Item` (mức `item`).
+- **Luật nhiều vế (multi-antecedent) & công thức điểm:** Đã sửa `src/rule_scorer.py` kiểm tra `ant_set.issubset(observed_set)` cho luật `A,B -> C` (user chỉ có `{A}` sẽ nhận điểm `0.0` từ luật này; phải có đủ `{A, B}` mới được cộng `Lift`), đồng bộ comment với công thức `max(0.0, lift - 1.0)`, và hỗ trợ tham số tùy chọn `rules_path` / `seq_path` tương thích `DATA_CONTRACT.md` §2.8.
+
 ---
 
 ## PHẦN B: DÀN Ý & NỘI DUNG CHI TIẾT 4 SLIDE THUYẾT TRÌNH
