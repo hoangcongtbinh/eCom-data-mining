@@ -83,4 +83,20 @@ Chúng tôi thực nghiệm trên tập `train` với 3 họ thuật toán phân
 
 Kết quả đối chiếu tỷ trọng 4 cụm khi áp dụng mô hình đã fit trên `train` sang `val` và `test` (biểu đồ `05_silhouette_and_split_stability.png`):
 - Phân phối tỷ lệ 4 cụm trên `train`, `val` và `test` duy trì cấu trúc nhất quán, không xuất hiện hiện tượng suy biến cụm (cluster collapse) hay lệch phân phối (covariate shift) khi suy luận trên 70% `observed_history` của tập `val` và `test`.
-- File đầu ra `data/clustering/user_clusters.parquet` đạt chuẩn 100% `DATA_CONTRACT.md` với 0 giá trị `NULL`.
+- **Kiểm tra tách biệt `zero_history`:** Toàn bộ người dùng không có lịch sử quan sát (`total_events <= 0`, `has_observed_history == False`, hoặc `activity_group == 'zero_history'`) được tách riêng khỏi bước `fit` K-Means và gán trực tiếp nhãn `cluster_id = -1`, `cluster_name = 'Zero_History_Cold_Start'`, `distance_to_center = 0.0` để tránh làm méo tâm và chân dung hành vi của Cụm 0.
+- **File đầu ra:** `data/clustering/user_clusters.parquet` đạt chuẩn 100% `DATA_CONTRACT.md` với 0 giá trị `NULL`.
+
+---
+
+## 6. Đồng bộ Số liệu trên Dữ liệu Thật 80,000 Users
+
+Khi chạy trên bộ dữ liệu thật 80,000 users (64,000 Train / 8,000 Val / 8,000 Test — tham chiếu `AUDIT.md` & `report/final_report.tex` trước khi tách riêng `zero_history`):
+
+| `cluster_id` | Tên chân dung (`cluster_name`) | Số lượng User | Tỷ trọng |
+| :---: | :--- | :---: | :---: |
+| **0** | `Cart_Hesitant_Explorers` | 46,491 | 58.11% |
+| **1** | `Casual_Window_Shoppers` | 22,257 | 27.82% |
+| **2** | `VIP_High_Spenders` | 7,470 | 9.34% |
+| **3** | `Regular_Active_Buyers` | 3,782 | 4.73% |
+
+*Lưu ý cập nhật sau `AUDIT.md`:* Trong 46,491 users bị gán vào Cụm 0 ở lần chạy trước có **1,863 `val` + 1,799 `test` users thuộc nhóm `zero_history`** (RFM toàn 0). Phiên bản `src/clustering.py` hiện tại đã tách riêng nhóm này sang `cluster_id = -1` (`Zero_History_Cold_Start`, `distance_to_center = 0.0`); khi chạy lại trên bộ `.parquet` 80k thật, các bảng và biểu đồ sẽ tự động phản ánh số liệu đã tách sạch.

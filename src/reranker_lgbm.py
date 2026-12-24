@@ -59,6 +59,34 @@ FEATURE_COLS = [
 ]
 
 
+def _per_user_minmax(df: pd.DataFrame, score_col: str) -> pd.Series:
+    vals = df[score_col].astype(float)
+    u_min = vals.groupby(df["user_id"]).transform("min")
+    u_max = vals.groupby(df["user_id"]).transform("max")
+    denom = u_max - u_min
+    return pd.Series(
+        np.where(denom > 1e-12, (vals - u_min) / np.where(denom > 1e-12, denom, 1.0), 0.0),
+        index=df.index,
+        dtype=np.float64,
+    )
+
+
+def _score_fold(
+    ranker: lgb.LGBMRanker,
+    clf: lgb.LGBMClassifier,
+    df_subset: pd.DataFrame,
+    feature_cols: list[str],
+) -> np.ndarray:
+    X_sub = df_subset[feature_cols].fillna(0.0)
+    rank_pred = pd.Series(ranker.predict(X_sub), index=df_subset.index, dtype=np.float64)
+    u_min = rank_pred.groupby(df_subset["user_id"]).transform("min")
+    u_max = rank_pred.groupby(df_subset["user_id"]).transform("max")
+    denom = u_max - u_min
+    rank_norm = np.where(denom > 1e-12, (rank_pred - u_min) / np.where(denom > 1e-12, denom, 1.0), 0.0)
+    prob_pred = clf.predict_proba(X_sub)[:, 1]
+    return 0.6 * rank_norm + 0.4 * prob_pred
+
+
 def generate_fallback_candidates(
     interactions_path: Path,
     products_path: Path,
@@ -195,6 +223,7 @@ def build_reranker_features(
     products_df: pd.DataFrame,
     observed_interactions_df: pd.DataFrame | None = None,
     target_future_df: pd.DataFrame | None = None,
+    cluster_price_map: dict[int, float] | None = None,
 ) -> pd.DataFrame:
     df = candidates_df.merge(
         users_df[
@@ -249,7 +278,7 @@ def build_reranker_features(
         how="left",
     )
 
-    df["cf_als_ratio"] = df["item_cf_score"] / (df["als_score"] + 1e-6)
+    df["cf_als_ratio"] = df["item_cf_score"] / (np.maximum(df["als_score"], 0.0) + 1e-6)
     user_max_hybrid = df.groupby("user_id")["hybrid_score"].transform("max")
     user_mean_hybrid = df.groupby("user_id")["hybrid_score"].transform("mean")
     df["score_gap_from_top1"] = user_max_hybrid - df["hybrid_score"]
@@ -261,7 +290,17 @@ def build_reranker_features(
     avg_order = df["monetary_total"] / np.maximum(df["purchase_count"], 1)
     df["price_to_user_monetary_ratio"] = df["price"] / np.maximum(avg_order, 10.0)
 
-    cluster_mean_price = df.groupby("cluster_id")["price"].transform("mean")
+    if cluster_price_map is None:
+        if "split" in df.columns and (df["split"] == "val").any():
+            ref_df = df[df["split"] == "val"]
+        else:
+            ref_df = df
+        cluster_price_map = ref_df.groupby("cluster_id")["price"].mean().to_dict()
+        fallback_price = float(ref_df["price"].mean()) if not ref_df.empty else 0.0
+    else:
+        fallback_price = float(np.mean(list(cluster_price_map.values()))) if cluster_price_map else 0.0
+
+    cluster_mean_price = df["cluster_id"].map(cluster_price_map).fillna(fallback_price)
     df["price_diff_from_cluster_mean"] = df["price"] - cluster_mean_price
 
     if observed_interactions_df is not None and not observed_interactions_df.empty:
@@ -402,29 +441,45 @@ def train_and_rerank_lgbm(
     val_df: pd.DataFrame,
     test_df: pd.DataFrame,
     feature_cols: list[str] = FEATURE_COLS,
-    n_splits: int = 3,
+    n_splits: int = 5,
     random_state: int = 42,
-) -> tuple[np.ndarray, list[Any], pd.DataFrame]:
-    val_df = val_df.sort_values(["user_id", "retrieval_rank"]).reset_index(drop=True)
-    test_df = test_df.sort_values(["user_id", "retrieval_rank"]).reset_index(drop=True)
+) -> tuple[np.ndarray, np.ndarray, list[Any], pd.DataFrame]:
+    val_df = val_df.sort_values(
+        ["user_id", "retrieval_rank", "product_id"], kind="mergesort"
+    ).reset_index(drop=True)
+    test_df = test_df.sort_values(
+        ["user_id", "retrieval_rank", "product_id"], kind="mergesort"
+    ).reset_index(drop=True)
 
     X_val = val_df[feature_cols].fillna(0.0)
     y_val = val_df["is_hit"].astype(int).to_numpy()
     groups_val = val_df["user_id"].to_numpy()
 
-    X_test = test_df[feature_cols].fillna(0.0)
+    unique_users = val_df["user_id"].nunique()
+    effective_splits = n_splits if unique_users >= 10 else 3
+    gkf = GroupKFold(n_splits=effective_splits)
+    folds = list(gkf.split(X_val, y_val, groups=groups_val))
+
+    oof_calib_preds = np.zeros(len(val_df), dtype=np.float64)
     test_preds = np.zeros(len(test_df), dtype=np.float64)
     models: list[Any] = []
     importances = np.zeros(len(feature_cols), dtype=np.float64)
 
-    gkf = GroupKFold(n_splits=n_splits)
+    for fold_idx in range(effective_splits):
+        es_fold = (fold_idx + 1) % effective_splits
+        calib_idx = np.sort(folds[fold_idx][1])
+        es_idx = np.sort(folds[es_fold][1])
+        tr_idx = np.sort(
+            np.concatenate(
+                [folds[j][1] for j in range(effective_splits) if j != fold_idx and j != es_fold]
+            )
+        )
 
-    for fold_idx, (tr_idx, va_idx) in enumerate(gkf.split(X_val, y_val, groups=groups_val)):
         X_tr, y_tr = X_val.iloc[tr_idx], y_val[tr_idx]
-        X_va, y_va = X_val.iloc[va_idx], y_val[va_idx]
+        X_es, y_es = X_val.iloc[es_idx], y_val[es_idx]
 
         q_tr = val_df.iloc[tr_idx].groupby("user_id", sort=False).size().to_numpy()
-        q_va = val_df.iloc[va_idx].groupby("user_id", sort=False).size().to_numpy()
+        q_es = val_df.iloc[es_idx].groupby("user_id", sort=False).size().to_numpy()
 
         ranker = lgb.LGBMRanker(
             objective="lambdarank",
@@ -445,8 +500,8 @@ def train_and_rerank_lgbm(
             X_tr,
             y_tr,
             group=q_tr,
-            eval_set=[(X_va, y_va)],
-            eval_group=[q_va],
+            eval_set=[(X_es, y_es)],
+            eval_group=[q_es],
             eval_at=[5, 10, 20],
             callbacks=[lgb.early_stopping(stopping_rounds=25, verbose=False)],
         )
@@ -469,21 +524,17 @@ def train_and_rerank_lgbm(
         clf.fit(
             X_tr,
             y_tr,
-            eval_set=[(X_va, y_va)],
+            eval_set=[(X_es, y_es)],
             callbacks=[lgb.early_stopping(stopping_rounds=25, verbose=False)],
         )
 
-        rank_pred = ranker.predict(X_test)
-        r_min, r_max = rank_pred.min(), rank_pred.max()
-        rank_pred_norm = (rank_pred - r_min) / (r_max - r_min + 1e-9)
-
-        prob_pred = clf.predict_proba(X_test)[:, 1]
-        fold_score = 0.6 * rank_pred_norm + 0.4 * prob_pred
-        test_preds += fold_score / n_splits
+        oof_calib_preds[calib_idx] = _score_fold(ranker, clf, val_df.iloc[calib_idx], feature_cols)
+        fold_score = _score_fold(ranker, clf, test_df, feature_cols)
+        test_preds += fold_score / effective_splits
 
         imp_r = ranker.feature_importances_ / (np.sum(ranker.feature_importances_) + 1e-9)
         imp_c = clf.feature_importances_ / (np.sum(clf.feature_importances_) + 1e-9)
-        importances += (0.6 * imp_r + 0.4 * imp_c) / n_splits
+        importances += (0.6 * imp_r + 0.4 * imp_c) / effective_splits
         models.append((ranker, clf))
 
     imp_df = (
@@ -491,7 +542,7 @@ def train_and_rerank_lgbm(
         .sort_values("importance", ascending=False)
         .reset_index(drop=True)
     )
-    return test_preds, models, imp_df
+    return test_preds, oof_calib_preds, models, imp_df
 
 
 def plot_reranker_diagnostics(
@@ -610,52 +661,45 @@ def run_reranker_pipeline(
         target_future_df=target_future_df,
     )
 
-    val_df = full_feat_df[full_feat_df["split"] == "val"].copy().reset_index(drop=True)
-    test_df = full_feat_df[full_feat_df["split"] == "test"].copy().reset_index(drop=True)
+    val_df = (
+        full_feat_df[full_feat_df["split"] == "val"]
+        .sort_values(["user_id", "retrieval_rank", "product_id"], kind="mergesort")
+        .reset_index(drop=True)
+    )
+    test_df = (
+        full_feat_df[full_feat_df["split"] == "test"]
+        .sort_values(["user_id", "retrieval_rank", "product_id"], kind="mergesort")
+        .reset_index(drop=True)
+    )
 
-    test_preds, models, imp_df = train_and_rerank_lgbm(
+    test_preds, oof_calib_preds, models, imp_df = train_and_rerank_lgbm(
         val_df=val_df,
         test_df=test_df,
         feature_cols=FEATURE_COLS,
-        n_splits=3,
+        n_splits=5,
         random_state=random_state,
     )
 
-    test_df = test_df.sort_values(["user_id", "retrieval_rank"]).reset_index(drop=True)
     test_df["lgbm_raw_score"] = test_preds
-    u_min = test_df.groupby("user_id")["lgbm_raw_score"].transform("min")
-    u_max = test_df.groupby("user_id")["lgbm_raw_score"].transform("max")
-    test_df["lgbm_norm_score"] = (test_df["lgbm_raw_score"] - u_min) / (u_max - u_min + 1e-9)
+    test_df["lgbm_norm_score"] = _per_user_minmax(test_df, "lgbm_raw_score")
+    test_df["als_norm_score"] = _per_user_minmax(test_df, "als_score")
+    test_df["hybrid_norm_score"] = _per_user_minmax(test_df, "hybrid_score")
+    test_df["_stage1_raw"] = 0.35 * test_df["als_norm_score"] + 0.65 * test_df["hybrid_norm_score"]
+    test_df["stage1_norm_score"] = _per_user_minmax(test_df, "_stage1_raw")
 
-    val_df = val_df.sort_values(["user_id", "retrieval_rank"]).reset_index(drop=True)
-    X_val = val_df[FEATURE_COLS].fillna(0.0)
-    y_val = val_df["is_hit"].astype(int).to_numpy()
-    groups_val = val_df["user_id"].to_numpy()
-    oof_preds = np.zeros(len(val_df), dtype=np.float64)
-
-    gkf = GroupKFold(n_splits=3)
-    for fold_idx, (tr_idx, va_idx) in enumerate(gkf.split(X_val, y_val, groups=groups_val)):
-        ranker, clf = models[fold_idx]
-        X_va = X_val.iloc[va_idx]
-        rp = ranker.predict(X_va)
-        rp_norm = (rp - rp.min()) / (rp.max() - rp.min() + 1e-9)
-        cp = clf.predict_proba(X_va)[:, 1]
-        oof_preds[va_idx] = 0.6 * rp_norm + 0.4 * cp
-
-    val_df["lgbm_raw_score"] = oof_preds
-    vu_min = val_df.groupby("user_id")["lgbm_raw_score"].transform("min")
-    vu_max = val_df.groupby("user_id")["lgbm_raw_score"].transform("max")
-    val_df["lgbm_norm_score"] = (val_df["lgbm_raw_score"] - vu_min) / (vu_max - vu_min + 1e-9)
+    val_df["lgbm_raw_score"] = oof_calib_preds
+    val_df["lgbm_norm_score"] = _per_user_minmax(val_df, "lgbm_raw_score")
+    val_df["als_norm_score"] = _per_user_minmax(val_df, "als_score")
+    val_df["hybrid_norm_score"] = _per_user_minmax(val_df, "hybrid_score")
+    val_df["_stage1_raw"] = 0.35 * val_df["als_norm_score"] + 0.65 * val_df["hybrid_norm_score"]
+    val_df["stage1_norm_score"] = _per_user_minmax(val_df, "_stage1_raw")
 
     val_target_future = target_future_df[target_future_df["split"] == "val"]
-    best_alpha = 0.25
+    best_alpha = 0.35
     best_val_ndcg = -1.0
-    for alpha in [0.10, 0.20, 0.30, 0.40]:
+    for alpha in [0.15, 0.25, 0.35, 0.50, 0.65]:
         cand_val = val_df.copy()
-        cand_val["s"] = (
-            alpha * cand_val["lgbm_norm_score"]
-            + (1.0 - alpha) * (0.55 * cand_val["als_score"] + 0.45 * cand_val["hybrid_score"])
-        )
+        cand_val["s"] = alpha * cand_val["lgbm_norm_score"] + (1.0 - alpha) * cand_val["stage1_norm_score"]
         ranked_v = (
             cand_val.sort_values(["user_id", "s"], ascending=[True, False])
             .groupby("user_id", as_index=False)
@@ -665,14 +709,15 @@ def run_reranker_pipeline(
         ranked_v["rank"] = ranked_v.groupby("user_id").cumcount() + 1
         ranked_v["model_name"] = "val_blend"
         m_v = compute_ranking_metrics(ranked_v, val_target_future, k_list=[10])
+        if m_v.empty:
+            continue
         ndcg10 = float(m_v[m_v["metric"] == "NDCG@10"]["score"].iloc[0])
         if ndcg10 > best_val_ndcg:
             best_val_ndcg = ndcg10
             best_alpha = alpha
 
     test_df["final_score"] = (
-        best_alpha * test_df["lgbm_norm_score"]
-        + (1.0 - best_alpha) * (0.55 * test_df["als_score"] + 0.45 * test_df["hybrid_score"])
+        best_alpha * test_df["lgbm_norm_score"] + (1.0 - best_alpha) * test_df["stage1_norm_score"]
     )
 
     lgbm_ranked = (
@@ -710,45 +755,42 @@ def run_reranker_pipeline(
     pl_lgbm = pl.DataFrame(lgbm_out_df.to_dict(orient="list"), schema=recs_schema)
     pl_lgbm.write_parquet(output_lgbm_path, compression="snappy")
 
-    stage1_models = [
-        ("item_cf", "item_cf_score", "Tương đồng hành vi giỏ hàng (Item-CF)"),
-        ("als", "als_score", "Lọc cộng tác ma trận nhân tử ALS"),
-        ("hybrid", "hybrid_score", "Kết hợp Hybrid (ALS + CF + Luật cụm)"),
-    ]
-    all_model_dfs = [lgbm_out_df]
-    for m_name, s_col, default_exp in stage1_models:
-        m_df = (
-            test_df.sort_values(["user_id", s_col], ascending=[True, False])
-            .groupby("user_id", as_index=False)
-            .head(top_k_output)
-            .copy()
-        )
-        m_df["rank"] = m_df.groupby("user_id").cumcount() + 1
-        m_df["model_name"] = m_name
-        m_df["final_score"] = m_df[s_col].round(6)
-        m_df["explanation"] = default_exp
-        all_model_dfs.append(m_df[lgbm_out_cols])
-
-    combined_df = pd.concat(all_model_dfs, ignore_index=True)
-
     if output_final_path.exists():
-        existing_pl = pl.read_parquet(output_final_path)
-        existing_df = existing_pl.to_pandas()
-        other_models = existing_df[~existing_df["model_name"].isin(combined_df["model_name"].unique())]
+        existing_df = pl.read_parquet(output_final_path).to_pandas()
+        other_models = existing_df[existing_df["model_name"] != "lightgbm"]
         if not other_models.empty:
-            combined_df = pd.concat([other_models[lgbm_out_cols], combined_df], ignore_index=True)
+            combined_df = pd.concat([other_models[lgbm_out_cols], lgbm_out_df], ignore_index=True)
+        else:
+            combined_df = lgbm_out_df.copy()
+    else:
+        combined_df = lgbm_out_df.copy()
 
     pl_final = pl.DataFrame(combined_df.to_dict(orient="list"), schema=recs_schema)
     pl_final.write_parquet(output_final_path, compression="snappy")
 
+    eval_df = combined_df
+    if eval_df["model_name"].nunique() < 2:
+        hyb_ref = (
+            test_df.sort_values(["user_id", "hybrid_score"], ascending=[True, False])
+            .groupby("user_id", as_index=False)
+            .head(top_k_output)
+            .copy()
+        )
+        hyb_ref["rank"] = hyb_ref.groupby("user_id").cumcount() + 1
+        hyb_ref["model_name"] = "hybrid_top50_ref"
+        hyb_ref["final_score"] = hyb_ref["hybrid_score"].round(6)
+        hyb_ref["explanation"] = "Hybrid Top-50 reference"
+        eval_df = pd.concat([eval_df, hyb_ref[lgbm_out_cols]], ignore_index=True)
+
     test_target_future = target_future_df[target_future_df["split"] == "test"]
-    metrics_df = compute_ranking_metrics(combined_df, test_target_future, k_list=[5, 10, 20])
+    metrics_df = compute_ranking_metrics(eval_df, test_target_future, k_list=[5, 10, 20])
 
     plot_reranker_diagnostics(imp_df=imp_df, metrics_df=metrics_df, fig_dir=fig_dir)
 
     artifact = {
         "models": models,
         "feature_cols": FEATURE_COLS,
+        "best_alpha": best_alpha,
         "feature_importances": imp_df,
         "test_metrics": metrics_df,
     }

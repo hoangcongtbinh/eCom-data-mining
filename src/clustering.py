@@ -44,6 +44,18 @@ RAW_FEATURES = [
 
 ALL_FEATURES = LOG_FEATURES + RAW_FEATURES
 
+ZERO_HISTORY_CLUSTER_ID = -1
+ZERO_HISTORY_CLUSTER_NAME = "Zero_History_Cold_Start"
+
+
+def _get_zero_history_mask(df: pd.DataFrame) -> np.ndarray:
+    mask = df["total_events"].fillna(0).astype(float).to_numpy() <= 0
+    if "has_observed_history" in df.columns:
+        mask = mask | (~df["has_observed_history"].fillna(True).astype(bool).to_numpy())
+    if "activity_group" in df.columns:
+        mask = mask | (df["activity_group"].fillna("").astype(str).to_numpy() == "zero_history")
+    return mask
+
 
 def preprocess_rfm_features(
     df: pd.DataFrame,
@@ -402,19 +414,21 @@ def plot_clustering_diagnostics(
     fig, axes = plt.subplots(1, 2, figsize=(16, 6))
     sil_vals = silhouette_samples(X_train_scaled, train_labels)
     y_lower = 10
-    n_clusters = len(cluster_names_map)
-    for i in sorted(cluster_names_map.keys()):
-        ith_sil_vals = np.sort(sil_vals[train_labels == i])
+    active_cids = sorted(cid for cid in cluster_names_map if cid >= 0)
+    for idx, cid in enumerate(active_cids):
+        ith_sil_vals = np.sort(sil_vals[train_labels == cid])
+        if ith_sil_vals.size == 0:
+            continue
         size_cluster_i = ith_sil_vals.shape[0]
         y_upper = y_lower + size_cluster_i
         axes[0].fill_betweenx(
             np.arange(y_lower, y_upper),
             0,
             ith_sil_vals,
-            facecolor=colors[i],
-            edgecolor=colors[i],
+            facecolor=colors[idx % len(colors)],
+            edgecolor=colors[idx % len(colors)],
             alpha=0.8,
-            label=f"C{i}: {cluster_names_map[i]}",
+            label=f"C{cid}: {cluster_names_map[cid]}",
         )
         y_lower = y_upper + 10
 
@@ -429,13 +443,14 @@ def plot_clustering_diagnostics(
     split_dist["Cluster Label"] = [
         f"C{r.cluster_id}: {r.cluster_name}" for _, r in split_dist.iterrows()
     ]
+    split_palette = sns.color_palette("Set2", n_colors=max(split_dist["Cluster Label"].nunique(), 1))
     sns.barplot(
         data=split_dist,
         x="split",
         y="proportion_pct",
         hue="Cluster Label",
         order=["train", "val", "test"],
-        palette="Set2",
+        palette=split_palette,
         ax=axes[1],
     )
     axes[1].set_title("Cluster Proportion Stability Across Train / Val / Test (%)", fontweight="bold")
@@ -494,11 +509,12 @@ def run_clustering_pipeline(
     df_pl = pl.read_parquet(input_path)
     df = df_pl.to_pandas()
 
-    train_mask = df["split"] == "train"
+    zero_mask = _get_zero_history_mask(df)
+    active_mask = ~zero_mask
+    train_mask = (df["split"].to_numpy() == "train") & active_mask
     train_df = df[train_mask].copy().reset_index(drop=True)
 
     X_train_scaled, train_feat_df, scaler = preprocess_rfm_features(train_df, scaler=None, fit=True)
-    X_all_scaled, all_feat_df, _ = preprocess_rfm_features(df, scaler=scaler, fit=False)
 
     k_metrics_df = evaluate_k_range(X_train_scaled, k_range=range(2, 9), random_state=random_state)
     dbscan_metrics_df = evaluate_dbscan(X_train_scaled, random_state=random_state)
@@ -515,16 +531,28 @@ def run_clustering_pipeline(
     train_df["cluster_id"] = train_labels
     cluster_names_map = assign_cluster_names(train_df, cluster_col="cluster_id")
 
-    all_labels = final_kmeans.predict(X_all_scaled)
-    all_transform_dists = final_kmeans.transform(X_all_scaled)
-    distance_to_center = all_transform_dists[np.arange(len(all_labels)), all_labels]
+    all_labels = np.full(len(df), ZERO_HISTORY_CLUSTER_ID, dtype=np.int32)
+    distance_to_center = np.zeros(len(df), dtype=np.float64)
+
+    if active_mask.any():
+        active_df = df[active_mask].copy()
+        X_active_scaled, _, _ = preprocess_rfm_features(active_df, scaler=scaler, fit=False)
+        active_labels = final_kmeans.predict(X_active_scaled)
+        active_transform_dists = final_kmeans.transform(X_active_scaled)
+        active_dists = active_transform_dists[np.arange(len(active_labels)), active_labels]
+        all_labels[active_mask] = active_labels.astype(np.int32)
+        distance_to_center[active_mask] = active_dists.astype(np.float64)
+
+    full_cluster_names_map = dict(cluster_names_map)
+    if zero_mask.any():
+        full_cluster_names_map[ZERO_HISTORY_CLUSTER_ID] = ZERO_HISTORY_CLUSTER_NAME
 
     out_pl = pl.DataFrame(
         {
             "user_id": df["user_id"].astype("int64").tolist(),
             "split": df["split"].astype(str).tolist(),
             "cluster_id": all_labels.astype("int32").tolist(),
-            "cluster_name": [cluster_names_map[int(c)] for c in all_labels],
+            "cluster_name": [full_cluster_names_map[int(c)] for c in all_labels],
             "distance_to_center": np.round(distance_to_center.astype("float64"), 6).tolist(),
         },
         schema={
@@ -539,7 +567,7 @@ def run_clustering_pipeline(
 
     all_df_with_clusters = df.assign(
         cluster_id=all_labels,
-        cluster_name=[cluster_names_map[int(c)] for c in all_labels],
+        cluster_name=[full_cluster_names_map[int(c)] for c in all_labels],
         distance_to_center=distance_to_center,
     )
 
@@ -547,7 +575,7 @@ def run_clustering_pipeline(
         k_metrics_df=k_metrics_df,
         X_train_scaled=X_train_scaled,
         train_labels=train_labels,
-        cluster_names_map=cluster_names_map,
+        cluster_names_map=full_cluster_names_map,
         train_df=train_df,
         all_df_with_clusters=all_df_with_clusters,
         fig_dir=fig_dir,
@@ -573,9 +601,10 @@ def run_clustering_pipeline(
     artifact = {
         "model": final_kmeans,
         "scaler": scaler,
-        "feature_names": list(all_feat_df.columns),
+        "feature_names": list(train_feat_df.columns),
         "best_k": best_k,
-        "cluster_names_map": cluster_names_map,
+        "cluster_names_map": full_cluster_names_map,
+        "zero_history_count": int(zero_mask.sum()),
         "k_metrics_df": k_metrics_df,
         "dbscan_metrics_df": dbscan_metrics_df,
         "profile_summary": profile_summary,
