@@ -3,23 +3,23 @@
   "errors": [],
   "warnings": [],
   "processed_rows": {
-    "users_features": 80000,
-    "products_meta": 75874,
-    "interactions_split": 630738
+    "users_features": 108695,
+    "products_meta": 74675,
+    "interactions_split": 999931
   },
   "clusters": {
-    "rows": 80000,
+    "rows": 108695,
     "status": "checked"
   },
   "candidates": {
-    "rows": 800000,
+    "rows": 2841550,
     "status": "checked"
   },
   "lightgbm_features": {
     "feature_count": 36,
-    "candidate_rows": 800000,
-    "observed_rows": 87732,
-    "target_future_rows": 49788,
+    "candidate_rows": 2841550,
+    "observed_rows": 361443,
+    "target_future_rows": 292966,
     "feature_target_independence": true,
     "changed_features": []
   }

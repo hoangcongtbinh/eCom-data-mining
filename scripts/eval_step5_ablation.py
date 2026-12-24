@@ -93,9 +93,14 @@ def evaluate_split(
         .agg(pl.col("product_id").alias("target_items"))
     )
 
+    split_clusters = (
+        clusters_df.filter(pl.col("split") == split_name)
+        if "split" in clusters_df.columns
+        else clusters_df
+    )
     users_df = (
         tgt_df.join(obs_df, on="user_id", how="left")
-        .join(clusters_df, on="user_id", how="inner")
+        .join(split_clusters, on="user_id", how="inner")
     )
 
     del split_df, obs_df, tgt_df
@@ -196,7 +201,9 @@ def main() -> None:
         for r in top_prod_df.iter_rows(named=True)
     }
 
-    clusters_df = pl.read_parquet(clusters_path).select(["user_id", "cluster_id", "cluster_name"])
+    clusters_df = pl.read_parquet(clusters_path).select(
+        ["user_id", "split", "cluster_id", "cluster_name"]
+    )
     scorer = RuleScorer(
         rules_path=BASE_DIR / "data" / "rules" / "rules_by_cluster.parquet",
         seq_path=BASE_DIR / "data" / "rules" / "seq_patterns_by_cluster.parquet",

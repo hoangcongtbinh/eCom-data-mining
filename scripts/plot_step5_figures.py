@@ -164,6 +164,8 @@ def main() -> None:
     rules_df = pl.read_parquet(BASE_DIR / "data" / "rules" / "rules_by_cluster.parquet")
     seq_df = pl.read_parquet(BASE_DIR / "data" / "rules" / "seq_patterns_by_cluster.parquet")
     clusters_df = pl.read_parquet(BASE_DIR / "data" / "clustering" / "user_clusters.parquet")
+    if "split" in clusters_df.columns:
+        clusters_df = clusters_df.filter(pl.col("split") == "train")
     meta_df = pl.read_parquet(BASE_DIR / "data" / "processed" / "products_meta.parquet").select([
         "product_id", "category_code", "brand"
     ])

@@ -1,7 +1,7 @@
 {
   "pipeline": "TV1 Step 1-3 revised leakage-aware pipeline",
-  "normalized_input": "C:\\eCom-data-mining\\data\\processed\\events_normalized.parquet",
-  "output_dir": "C:\\eCom-data-mining\\data\\processed",
+  "normalized_input": "D:\\UET\\3.1\\Khai phá và phân tích dữ liệu\\eCom-data-mining\\data\\processed\\events_normalized.parquet",
+  "output_dir": "D:\\UET\\3.1\\Khai phá và phân tích dữ liệu\\eCom-data-mining\\data\\processed",
   "policy": {
     "invalid_rows_only_at_normalization": true,
     "bot_filter_applied": true,
@@ -10,79 +10,94 @@
     "low_activity_users_retained": true,
     "rare_and_unseen_items_retained": true,
     "active_user_threshold": 5,
-    "active_user_scope": "full train history; observed history for val/test",
-    "item_status_scope": "train only",
+    "active_user_scope": "full train history (< train_end); observed history before cutoff for val/test",
+    "item_status_scope": "train only (< train_end)",
     "target_future_preserved": true,
     "target_definition": "all scored valid interactions (view/cart/purchase)",
     "session_gap_seconds": 1800,
-    "val_test_single_event_policy": "zero observed history; event remains target_future",
+    "session_atomic_no_mid_session_cut": true,
+    "train_end_utc": "2019-10-18T00:00:00+00:00",
+    "val_end_utc": "2019-10-25T00:00:00+00:00",
     "same_timestamp_tie_break": "event_time, event_type order, product_id, category_id, user_session",
-    "temporal_evaluation_note": "Primary split is user-disjoint offline evaluation; a global temporal split is an optional extension."
+    "temporal_evaluation_note": "Primary split is session-atomic Global Time Split (17/7/7 days); users_features primary key is (user_id, split)."
   },
   "split": {
     "all_valid_users_before_sampling": 3021012,
     "selected_users": 80000,
     "sample_limit": 80000,
     "seed": 42,
+    "sampling_note": "Sampling uses only user_id hash order; no future behavior or event counts are used.",
+    "split_strategy": "global_time_split_session_atomic",
+    "train_end_utc": "2019-10-18T00:00:00+00:00",
+    "val_end_utc": "2019-10-25T00:00:00+00:00",
+    "total_events_sampled_users": 1122181,
+    "total_sessions_sampled_users": 206007,
+    "excluded_boundary_sessions_train_end": 3,
+    "excluded_boundary_events_train_end": 74,
+    "excluded_boundary_sessions_val_end": 3,
+    "excluded_boundary_events_val_end": 21,
     "split_user_counts": {
-      "train": 64000,
-      "val": 8000,
-      "test": 8000
+      "train": 51864,
+      "val": 29762,
+      "test": 27069
     },
-    "sampling_note": "Sampling and splitting use only user_id hash order; event counts are not used, so future behavior cannot affect membership."
+    "val_warm_users": 13904,
+    "val_zero_history_users": 15858,
+    "test_warm_users": 14792,
+    "test_zero_history_users": 12277
   },
   "row_counts": {
     "normalized_rows_before_bot_filter": 42380091,
     "bot_event_rows_excluded": 81675,
     "normalized_users_before_bot_filter": 3021435,
-    "events_after_user_selection": 1131514,
-    "products_meta": 75874,
-    "users_features": 80000,
-    "sessions_baskets": 192691,
-    "interactions_split": 630738
+    "events_after_user_selection": 1807852,
+    "products_meta": 74675,
+    "users_features": 108695,
+    "sessions_baskets": 219007,
+    "interactions_split": 999931
   },
   "split_user_counts": {
-    "train": 64000,
-    "val": 8000,
-    "test": 8000
+    "train": 51864,
+    "val": 29762,
+    "test": 27069
   },
   "activity_group_counts": {
     "train": {
       "zero_history": 0,
-      "cold_start_few_shot": 32097,
-      "low_activity": 11340,
-      "medium_activity": 13063,
-      "high_activity": 7500
+      "cold_start_few_shot": 26558,
+      "low_activity": 9835,
+      "medium_activity": 10583,
+      "high_activity": 4888
     },
     "val": {
-      "zero_history": 1863,
-      "cold_start_few_shot": 3086,
-      "low_activity": 1125,
-      "medium_activity": 1346,
-      "high_activity": 580
+      "zero_history": 15858,
+      "cold_start_few_shot": 4491,
+      "low_activity": 2622,
+      "medium_activity": 4032,
+      "high_activity": 2759
     },
     "test": {
-      "zero_history": 1799,
-      "cold_start_few_shot": 3203,
-      "low_activity": 1113,
-      "medium_activity": 1230,
-      "high_activity": 655
+      "zero_history": 12277,
+      "cold_start_few_shot": 4240,
+      "low_activity": 2689,
+      "medium_activity": 4304,
+      "high_activity": 3559
     }
   },
   "item_status_counts": {
-    "Unseen Item": 6838,
-    "Rare Item": 55119,
-    "Frequent Item": 13917
+    "Unseen Item": 19605,
+    "Rare Item": 44939,
+    "Frequent Item": 10131
   },
   "target_future_item_status_rows": {
-    "Unseen Item": 2947,
-    "Rare Item": 9184,
-    "Frequent Item": 37657
+    "Unseen Item": 33831,
+    "Rare Item": 62093,
+    "Frequent Item": 197042
   },
   "outputs": {
-    "products_meta": "C:\\eCom-data-mining\\data\\processed\\products_meta.parquet",
-    "users_features": "C:\\eCom-data-mining\\data\\processed\\users_features.parquet",
-    "sessions_baskets": "C:\\eCom-data-mining\\data\\processed\\sessions_baskets.parquet",
-    "interactions_split": "C:\\eCom-data-mining\\data\\processed\\interactions_split.parquet"
+    "products_meta": "D:\\UET\\3.1\\Khai phá và phân tích dữ liệu\\eCom-data-mining\\data\\processed\\products_meta.parquet",
+    "users_features": "D:\\UET\\3.1\\Khai phá và phân tích dữ liệu\\eCom-data-mining\\data\\processed\\users_features.parquet",
+    "sessions_baskets": "D:\\UET\\3.1\\Khai phá và phân tích dữ liệu\\eCom-data-mining\\data\\processed\\sessions_baskets.parquet",
+    "interactions_split": "D:\\UET\\3.1\\Khai phá và phân tích dữ liệu\\eCom-data-mining\\data\\processed\\interactions_split.parquet"
   }
 }

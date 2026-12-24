@@ -2,114 +2,114 @@
   "ok": true,
   "errors": [],
   "row_counts": {
-    "products_meta": 75874,
-    "users_features": 80000,
-    "sessions_baskets": 192691,
-    "interactions_split": 630738
+    "products_meta": 74675,
+    "users_features": 108695,
+    "sessions_baskets": 219007,
+    "interactions_split": 999931
   },
   "user_split_counts": {
-    "test": 8000,
-    "train": 64000,
-    "val": 8000
+    "test": 27069,
+    "train": 51864,
+    "val": 29762
   },
   "activity_groups": [
     {
       "split": "test",
       "activity_group": "cold_start_few_shot",
-      "len": 3203
+      "len": 4240
     },
     {
       "split": "test",
       "activity_group": "high_activity",
-      "len": 655
+      "len": 3559
     },
     {
       "split": "test",
       "activity_group": "low_activity",
-      "len": 1113
+      "len": 2689
     },
     {
       "split": "test",
       "activity_group": "medium_activity",
-      "len": 1230
+      "len": 4304
     },
     {
       "split": "test",
       "activity_group": "zero_history",
-      "len": 1799
+      "len": 12277
     },
     {
       "split": "train",
       "activity_group": "cold_start_few_shot",
-      "len": 32097
+      "len": 26558
     },
     {
       "split": "train",
       "activity_group": "high_activity",
-      "len": 7500
+      "len": 4888
     },
     {
       "split": "train",
       "activity_group": "low_activity",
-      "len": 11340
+      "len": 9835
     },
     {
       "split": "train",
       "activity_group": "medium_activity",
-      "len": 13063
+      "len": 10583
     },
     {
       "split": "val",
       "activity_group": "cold_start_few_shot",
-      "len": 3086
+      "len": 4491
     },
     {
       "split": "val",
       "activity_group": "high_activity",
-      "len": 580
+      "len": 2759
     },
     {
       "split": "val",
       "activity_group": "low_activity",
-      "len": 1125
+      "len": 2622
     },
     {
       "split": "val",
       "activity_group": "medium_activity",
-      "len": 1346
+      "len": 4032
     },
     {
       "split": "val",
       "activity_group": "zero_history",
-      "len": 1863
+      "len": 15858
     }
   ],
   "item_status_counts": [
     {
       "item_status": "Frequent Item",
-      "len": 13917
+      "len": 10131
     },
     {
       "item_status": "Rare Item",
-      "len": 55119
+      "len": 44939
     },
     {
       "item_status": "Unseen Item",
-      "len": 6838
+      "len": 19605
     }
   ],
   "target_future_item_status_counts": [
     {
       "item_status": "Frequent Item",
-      "len": 37657
+      "len": 197042
     },
     {
       "item_status": "Rare Item",
-      "len": 9184
+      "len": 62093
     },
     {
       "item_status": "Unseen Item",
-      "len": 2947
+      "len": 33831
     }
   ]
 }

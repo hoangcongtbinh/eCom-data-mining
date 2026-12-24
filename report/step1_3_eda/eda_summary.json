@@ -1,348 +1,348 @@
 {
   "scope": {
-    "normalized_input": "C:\\eCom-data-mining\\data\\processed\\events_normalized.parquet",
-    "selected_users": 80000,
-    "train_users": 64000,
+    "normalized_input": "D:\\UET\\3.1\\Khai phá và phân tích dữ liệu\\eCom-data-mining\\data\\processed\\events_normalized.parquet",
+    "selected_users": 108695,
+    "train_users": 51864,
     "note": "Session comparison uses Train only so original and new sessions cover the same complete history."
   },
   "event_distribution": [
     {
       "event_type": "view",
-      "event_count": 1087048,
-      "unique_users": 79996
+      "event_count": 1078060,
+      "unique_users": 79997
     },
     {
       "event_type": "cart",
-      "event_count": 24365,
-      "unique_users": 8906
+      "event_count": 24580,
+      "unique_users": 8951
     },
     {
       "event_type": "purchase",
-      "event_count": 20101,
-      "unique_users": 9217
+      "event_count": 19539,
+      "unique_users": 9269
     }
   ],
   "funnel": [
     {
       "event_type": "view",
-      "event_count": 1087048,
-      "unique_users": 79996
+      "event_count": 1078060,
+      "unique_users": 79997
     },
     {
       "event_type": "cart",
-      "event_count": 24365,
-      "unique_users": 8906
+      "event_count": 24580,
+      "unique_users": 8951
     },
     {
       "event_type": "purchase",
-      "event_count": 20101,
-      "unique_users": 9217
+      "event_count": 19539,
+      "unique_users": 9269
     }
   ],
   "funnel_conversion_rates": {
-    "cart_users_over_view_users": 0.11133056652832642,
-    "purchase_users_over_cart_users": 1.0349202784639568,
-    "purchase_users_over_view_users": 0.11521826091304566
+    "cart_users_over_view_users": 0.1118916959385977,
+    "purchase_users_over_cart_users": 1.0355267567869513,
+    "purchase_users_over_view_users": 0.11586684500668776
   },
   "time_distribution": {
     "by_hour": [
       {
         "hour": 0,
-        "len": 8320
+        "len": 8317
       },
       {
         "hour": 1,
-        "len": 14713
+        "len": 14832
       },
       {
         "hour": 2,
-        "len": 29118
+        "len": 27669
       },
       {
         "hour": 3,
-        "len": 41218
+        "len": 41554
       },
       {
         "hour": 4,
-        "len": 53530
+        "len": 52214
       },
       {
         "hour": 5,
-        "len": 58820
+        "len": 56250
       },
       {
         "hour": 6,
-        "len": 60199
+        "len": 60146
       },
       {
         "hour": 7,
-        "len": 61845
+        "len": 61528
       },
       {
         "hour": 8,
-        "len": 64098
+        "len": 62259
       },
       {
         "hour": 9,
-        "len": 63117
+        "len": 61565
       },
       {
         "hour": 10,
-        "len": 62152
+        "len": 61104
       },
       {
         "hour": 11,
-        "len": 58772
+        "len": 58124
       },
       {
         "hour": 12,
-        "len": 56295
+        "len": 56824
       },
       {
         "hour": 13,
-        "len": 61764
+        "len": 62544
       },
       {
         "hour": 14,
-        "len": 68987
+        "len": 72173
       },
       {
         "hour": 15,
-        "len": 78311
+        "len": 79727
       },
       {
         "hour": 16,
-        "len": 82217
+        "len": 78760
       },
       {
         "hour": 17,
-        "len": 72598
+        "len": 70530
       },
       {
         "hour": 18,
-        "len": 56434
+        "len": 56137
       },
       {
         "hour": 19,
-        "len": 35052
+        "len": 34881
       },
       {
         "hour": 20,
-        "len": 19056
+        "len": 19761
       },
       {
         "hour": 21,
-        "len": 11322
+        "len": 12149
       },
       {
         "hour": 22,
-        "len": 7548
+        "len": 6926
       },
       {
         "hour": 23,
-        "len": 6028
+        "len": 6205
       }
     ],
     "by_weekday": [
       {
         "weekday": 1,
-        "len": 141381
+        "len": 142095
       },
       {
         "weekday": 2,
-        "len": 182706
+        "len": 179866
       },
       {
         "weekday": 3,
-        "len": 176979
+        "len": 175930
       },
       {
         "weekday": 4,
-        "len": 168580
+        "len": 168201
       },
       {
         "weekday": 5,
-        "len": 155130
+        "len": 154573
       },
       {
         "weekday": 6,
-        "len": 151036
+        "len": 147301
       },
       {
         "weekday": 7,
-        "len": 155702
+        "len": 154213
       }
     ]
   },
   "top_categories": [
     {
       "category_code": "electronics.smartphone",
-      "len": 306790
+      "len": 310432
     },
     {
       "category_code": "electronics.clocks",
-      "len": 39195
-    },
-    {
-      "category_code": "electronics.video.tv",
-      "len": 30126
+      "len": 34809
     },
     {
       "category_code": "computers.notebook",
-      "len": 29962
+      "len": 30035
+    },
+    {
+      "category_code": "electronics.video.tv",
+      "len": 29783
     },
     {
       "category_code": "electronics.audio.headphone",
-      "len": 27640
+      "len": 29409
     },
     {
       "category_code": "appliances.kitchen.refrigerators",
-      "len": 23256
+      "len": 22812
     },
     {
       "category_code": "appliances.kitchen.washer",
-      "len": 22994
-    },
-    {
-      "category_code": "apparel.shoes",
-      "len": 21058
+      "len": 21344
     },
     {
       "category_code": "appliances.environment.vacuum",
-      "len": 19699
+      "len": 20042
+    },
+    {
+      "category_code": "apparel.shoes",
+      "len": 18723
     },
     {
       "category_code": "auto.accessories.player",
-      "len": 11515
+      "len": 12086
     },
     {
       "category_code": "computers.desktop",
-      "len": 10793
+      "len": 11009
     },
     {
       "category_code": "apparel.shoes.keds",
-      "len": 10251
+      "len": 10145
     },
     {
       "category_code": "furniture.bedroom.bed",
-      "len": 9629
-    },
-    {
-      "category_code": "furniture.living_room.cabinet",
-      "len": 7738
+      "len": 9683
     },
     {
       "category_code": "electronics.audio.subwoofer",
-      "len": 7587
+      "len": 9269
+    },
+    {
+      "category_code": "electronics.tablet",
+      "len": 8732
     }
   ],
   "top_brands": [
     {
       "brand": "samsung",
-      "len": 138257
+      "len": 142434
     },
     {
       "brand": "apple",
-      "len": 110318
+      "len": 109747
     },
     {
       "brand": "xiaomi",
-      "len": 83117
+      "len": 82984
     },
     {
       "brand": "huawei",
-      "len": 29075
+      "len": 30910
     },
     {
       "brand": "lucente",
-      "len": 17765
-    },
-    {
-      "brand": "lg",
-      "len": 14488
+      "len": 16403
     },
     {
       "brand": "bosch",
-      "len": 14426
+      "len": 14425
+    },
+    {
+      "brand": "lg",
+      "len": 13570
     },
     {
       "brand": "oppo",
-      "len": 13105
+      "len": 13083
     },
     {
       "brand": "sony",
-      "len": 12927
+      "len": 12705
     },
     {
       "brand": "acer",
-      "len": 11394
+      "len": 11287
     },
     {
       "brand": "cordiant",
-      "len": 10085
-    },
-    {
-      "brand": "artel",
-      "len": 8834
+      "len": 9695
     },
     {
       "brand": "lenovo",
-      "len": 8679
-    },
-    {
-      "brand": "casio",
-      "len": 8521
+      "len": 9562
     },
     {
       "brand": "hp",
-      "len": 8029
+      "len": 8789
+    },
+    {
+      "brand": "artel",
+      "len": 8777
+    },
+    {
+      "brand": "dauscher",
+      "len": 7388
     }
   ],
   "session_comparison": {
     "original_user_session": {
-      "session_count": 195590,
-      "purchase_session_count": 13406,
-      "purchase_session_rate": 0.06854133646914463,
-      "one_event_session_count": 68882,
-      "one_event_session_rate": 0.35217546909351194,
+      "session_count": 132645,
+      "purchase_session_count": 9321,
+      "purchase_session_rate": 0.07027027027027027,
+      "one_event_session_count": 45037,
+      "one_event_session_rate": 0.3395303253043839,
       "duration_seconds": {
-        "count": 195590,
-        "mean": 978.8595633723605,
-        "median": 63.0,
+        "count": 132645,
+        "mean": 847.5103245504919,
+        "median": 68.0,
         "p25": 0.0,
-        "p75": 271.0,
-        "max": 2040849.0
+        "p75": 277.0,
+        "max": 1349711.0
       },
       "events_per_session": {
-        "count": 195590,
-        "mean": 4.610368628252978,
+        "count": 132645,
+        "mean": 4.6456632364582156,
         "median": 2.0,
         "p25": 1.0,
         "p75": 5.0,
-        "max": 387.0
+        "max": 207.0
       }
     },
     "tv1_sessionization": {
-      "session_count": 164790,
-      "purchase_session_count": 12378,
-      "purchase_session_rate": 0.07511378117604224,
-      "one_event_session_count": 50164,
-      "one_event_session_rate": 0.30441167546574427,
+      "session_count": 112303,
+      "purchase_session_count": 8615,
+      "purchase_session_rate": 0.07671210920456266,
+      "one_event_session_count": 33214,
+      "one_event_session_rate": 0.29575345271275033,
       "duration_seconds": {
-        "count": 164790,
-        "mean": 353.50592875781297,
-        "median": 96.0,
+        "count": 112303,
+        "mean": 354.37302654425974,
+        "median": 102.0,
         "p25": 0.0,
-        "p75": 387.0,
-        "max": 15501.0
+        "p75": 395.0,
+        "max": 14941.0
       },
       "events_per_session": {
-        "count": 164790,
-        "mean": 5.472067479822805,
+        "count": 112303,
+        "mean": 5.486905959769552,
         "median": 3.0,
         "p25": 1.0,
         "p75": 6.0,
-        "max": 414.0
+        "max": 241.0
       }
     }
   },

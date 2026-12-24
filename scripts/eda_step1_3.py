@@ -146,8 +146,12 @@ def generate(
             ]
         )
     )
-    train_user_ids = users.filter(pl.col("split") == "train").select("user_id")
+    train_sessions = sessions.filter(pl.col("split") == "train")
+    train_end_max = train_sessions["session_end"].max()
+    train_user_ids = users.filter(pl.col("split") == "train").select("user_id").unique()
     train_events = events.join(train_user_ids, on="user_id", how="inner")
+    if train_end_max is not None:
+        train_events = train_events.filter(pl.col("event_time") <= train_end_max)
 
     # Event distribution and conversion funnel.
     event_distribution = (

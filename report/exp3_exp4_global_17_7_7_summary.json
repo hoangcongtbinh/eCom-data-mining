@@ -1,0 +1,190 @@
+{
+  "EXP3_discovery": {
+    "metrics": {
+      "all": {
+        "n_users": 27069,
+        "P@10": 0.0269,
+        "R@10": 0.0841,
+        "NDCG@10": 0.0632,
+        "HR@10": 0.1926,
+        "P@20": 0.0202,
+        "R@20": 0.1198,
+        "NDCG@20": 0.0733,
+        "HR@20": 0.2502
+      },
+      "warm_users": {
+        "n_users": 14792,
+        "P@10": 0.0303,
+        "R@10": 0.0699,
+        "NDCG@10": 0.0598,
+        "HR@10": 0.207,
+        "P@20": 0.0228,
+        "R@20": 0.0988,
+        "NDCG@20": 0.068,
+        "HR@20": 0.2666
+      },
+      "active_users": {
+        "n_users": 11320,
+        "P@10": 0.033,
+        "R@10": 0.0674,
+        "NDCG@10": 0.0611,
+        "HR@10": 0.22,
+        "P@20": 0.0249,
+        "R@20": 0.0953,
+        "NDCG@20": 0.0688,
+        "HR@20": 0.2826
+      },
+      "zero_history": {
+        "n_users": 12277,
+        "P@10": 0.0228,
+        "R@10": 0.1012,
+        "NDCG@10": 0.0672,
+        "HR@10": 0.1752,
+        "P@20": 0.0169,
+        "R@20": 0.145,
+        "NDCG@20": 0.0798,
+        "HR@20": 0.2305
+      },
+      "warm_top10_rare_share_pct": 2.32,
+      "warm_top10_rare_prec_pct": 1.368,
+      "warm_top10_unseen_count": 0
+    },
+    "top10_features": [
+      {
+        "feature": "retrieval_rank",
+        "gain": 25651.07
+      },
+      {
+        "feature": "hybrid_score",
+        "gain": 9494.59
+      },
+      {
+        "feature": "item_pop_log",
+        "gain": 9325.49
+      },
+      {
+        "feature": "item_trend7_log",
+        "gain": 8352.05
+      },
+      {
+        "feature": "covisit_norm",
+        "gain": 7296.74
+      },
+      {
+        "feature": "item_trend_ratio",
+        "gain": 4189.07
+      },
+      {
+        "feature": "covisit_rank",
+        "gain": 3570.63
+      },
+      {
+        "feature": "views_log",
+        "gain": 3426.41
+      },
+      {
+        "feature": "price",
+        "gain": 3397.59
+      },
+      {
+        "feature": "item_cf_score",
+        "gain": 2896.01
+      }
+    ]
+  },
+  "EXP4_reengagement": {
+    "metrics": {
+      "all": {
+        "n_users": 27069,
+        "P@10": 0.0494,
+        "R@10": 0.1528,
+        "NDCG@10": 0.1285,
+        "HR@10": 0.3037,
+        "P@20": 0.0342,
+        "R@20": 0.1983,
+        "NDCG@20": 0.1405,
+        "HR@20": 0.3582
+      },
+      "warm_users": {
+        "n_users": 14792,
+        "P@10": 0.0715,
+        "R@10": 0.1956,
+        "NDCG@10": 0.1794,
+        "HR@10": 0.4104,
+        "P@20": 0.0483,
+        "R@20": 0.2418,
+        "NDCG@20": 0.1905,
+        "HR@20": 0.4648
+      },
+      "active_users": {
+        "n_users": 11320,
+        "P@10": 0.0823,
+        "R@10": 0.2036,
+        "NDCG@10": 0.1906,
+        "HR@10": 0.4517,
+        "P@20": 0.0558,
+        "R@20": 0.253,
+        "NDCG@20": 0.2018,
+        "HR@20": 0.5087
+      },
+      "zero_history": {
+        "n_users": 12277,
+        "P@10": 0.0228,
+        "R@10": 0.1012,
+        "NDCG@10": 0.0672,
+        "HR@10": 0.1752,
+        "P@20": 0.0172,
+        "R@20": 0.1459,
+        "NDCG@20": 0.0802,
+        "HR@20": 0.2298
+      },
+      "top10_seen_share_all": 0.2895,
+      "top10_seen_share_warm": 0.5297,
+      "warm_top10_rare_share_pct": 9.28,
+      "warm_top10_rare_prec_pct": 6.484,
+      "warm_top10_unseen_count": 2649
+    },
+    "top10_features": [
+      {
+        "feature": "seen_recency_rank",
+        "gain": 117814.31
+      },
+      {
+        "feature": "item_trend7_log",
+        "gain": 32194.64
+      },
+      {
+        "feature": "item_pop_log",
+        "gain": 23285.68
+      },
+      {
+        "feature": "seen_hrs_ago_log",
+        "gain": 22790.19
+      },
+      {
+        "feature": "views_log",
+        "gain": 18189.97
+      },
+      {
+        "feature": "seen_score_log",
+        "gain": 13648.6
+      },
+      {
+        "feature": "retrieval_rank",
+        "gain": 12638.36
+      },
+      {
+        "feature": "seen_events_log",
+        "gain": 8513.81
+      },
+      {
+        "feature": "covisit_norm",
+        "gain": 7695.4
+      },
+      {
+        "feature": "hybrid_score",
+        "gain": 6533.44
+      }
+    ]
+  }
+}

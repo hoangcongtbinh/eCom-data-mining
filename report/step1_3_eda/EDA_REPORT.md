@@ -4,24 +4,24 @@
 
 Phân tích được chạy trên nhóm User đã chọn trong pipeline TV1. So sánh session được thực hiện trên Train để hai phương án cùng nhìn thấy toàn bộ lịch sử và không đưa target future vào phân tích.
 
-- Số User được phân tích: **80,000**
-- Số Train User: **64,000**
+- Số User được phân tích: **108,695**
+- Số Train User: **51,864**
 
 ## Phân bố event và funnel
 
 | Event | Số dòng | User khác nhau |
 |---|---:|---:|
-| `view` | 1,087,048 | 79,996 |
-| `cart` | 24,365 | 8,906 |
-| `purchase` | 20,101 | 9,217 |
+| `view` | 1,078,060 | 79,997 |
+| `cart` | 24,580 | 8,951 |
+| `purchase` | 19,539 | 9,269 |
 
 ![Event funnel](01_event_funnel.png)
 
 | Chỉ số chuyển đổi theo User | Tỷ lệ |
 |---|---:|
-| Cart / View | 11.13% |
-| Purchase / Cart | 103.49% |
-| Purchase / View | 11.52% |
+| Cart / View | 11.19% |
+| Purchase / Cart | 103.55% |
+| Purchase / View | 11.59% |
 
 Các tỷ lệ trên là tỷ lệ bao phủ User theo từng event type, không phải xác suất chuyển tiếp tuần tự. Vì một User có thể purchase mà không có event cart trong tập quan sát, Purchase/Cart có thể lớn hơn 100%.
 
@@ -39,15 +39,15 @@ Các tỷ lệ trên là tỷ lệ bao phủ User theo từng event type, không
 
 | Chỉ tiêu | Original `user_session` | TV1 >30 phút |
 |---|---:|---:|
-| Số session | 195,590 | 164,790 |
-| Tỷ lệ session có purchase | 0.0685 | 0.0751 |
-| Session chỉ có 1 event | 68,882 | 50,164 |
-| Tỷ lệ session chỉ có 1 event | 0.3522 | 0.3044 |
-| Event/session trung bình | 4.61 | 5.47 |
-| Duration trung bình (giây) | 978.86 | 353.51 |
+| Số session | 132,645 | 112,303 |
+| Tỷ lệ session có purchase | 0.0703 | 0.0767 |
+| Session chỉ có 1 event | 45,037 | 33,214 |
+| Tỷ lệ session chỉ có 1 event | 0.3395 | 0.2958 |
+| Event/session trung bình | 4.65 | 5.49 |
+| Duration trung bình (giây) | 847.51 | 354.37 |
 | Duration P25 (giây) | 0.00 | 0.00 |
-| Duration median (P50, giây) | 63.00 | 96.00 |
-| Duration P75 (giây) | 271.00 | 387.00 |
+| Duration median (P50, giây) | 68.00 | 102.00 |
+| Duration P75 (giây) | 277.00 | 395.00 |
 
 ![Session count comparison](06_session_count_comparison.png)
 
