@@ -18,8 +18,8 @@ virtual environment even when DuckDB's native extension is unavailable.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
-import math
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +43,20 @@ SCORED_EVENT_TYPES = {"view", "cart", "purchase"}
 SPLITS = ("train", "val", "test")
 SESSION_GAP_SECONDS = 30 * 60
 ACTIVE_EVENT_THRESHOLD = 5
+DEFAULT_TRAIN_END = "2019-10-18"
+DEFAULT_VAL_END = "2019-10-25"
+
+
+def parse_utc_cutoff(value: str) -> datetime:
+    """Parse an ISO date or timestamp string into a UTC-aware datetime."""
+    cleaned = value.strip()
+    if len(cleaned) == 10:
+        dt = datetime.fromisoformat(f"{cleaned}T00:00:00")
+    else:
+        dt = datetime.fromisoformat(cleaned.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 def _absolute(path: Path) -> str:
@@ -83,17 +97,13 @@ def load_events(path: Path) -> pl.LazyFrame:
     )
 
 
-def assign_users(
+def sample_users(
     events: pl.LazyFrame,
     *,
     max_users: int,
     seed: int,
 ) -> tuple[pl.DataFrame, dict[str, Any]]:
-    """Create a behavior-independent deterministic User split.
-
-    User IDs are ranked by a deterministic hash before sampling/splitting.  No
-    event count, item count, or target-future information is used here.
-    """
+    """Deterministically sample non-bot users using user_id hash only."""
 
     users = _collect(events.select("user_id").unique())
     if users.is_empty():
@@ -109,50 +119,37 @@ def assign_users(
         users = users.head(max_users)
 
     selected_count = users.height
-    train_end = math.floor(selected_count * 0.8)
-    val_end = train_end + math.floor(selected_count * 0.1)
-    if selected_count >= 3:
-        train_end = max(1, train_end)
-        val_end = max(train_end + 1, val_end)
-        val_end = min(val_end, selected_count - 1)
-
-    assignments = (
-        users.with_row_index("__split_index")
-        .with_columns(
-            pl.when(pl.col("__split_index") < train_end)
-            .then(pl.lit("train"))
-            .when(pl.col("__split_index") < val_end)
-            .then(pl.lit("val"))
-            .otherwise(pl.lit("test"))
-            .alias("split")
-        )
-        .drop("__split_index")
-    )
-
-    counts = {
-        split: assignments.filter(pl.col("split") == split).height
-        for split in SPLITS
-    }
-    return assignments, {
+    return users, {
         "all_valid_users_before_sampling": all_user_count,
         "selected_users": selected_count,
         "sample_limit": max_users,
         "seed": seed,
-        "split_user_counts": counts,
         "sampling_note": (
-            "Sampling and splitting use only user_id hash order; event counts "
-            "are not used, so future behavior cannot affect membership."
+            "Sampling uses only user_id hash order; no future behavior or event "
+            "counts are used."
         ),
     }
 
 
-def add_split_and_sessions(
+def add_global_time_split_and_sessions(
     events: pl.LazyFrame,
-    assignments: pl.DataFrame,
-) -> pl.DataFrame:
-    """Attach split, temporal role, and full-history session IDs."""
+    sampled_users: pl.DataFrame,
+    *,
+    train_end: datetime,
+    val_end: datetime,
+) -> tuple[pl.DataFrame, pl.DataFrame, dict[str, Any]]:
+    """Build session-atomic Global Time Split (17/7/7 days, zero mid-session cut).
 
-    split_lf = assignments.lazy()
+    Sessions (>30 min inactivity gap) are computed on each user's full timeline
+    BEFORE applying global time cutoffs. Any session straddling a split cutoff
+    (session_start < cutoff <= session_end) is excluded from that split so we
+    simultaneously guarantee:
+      1. Zero mid-session cuts.
+      2. Strict temporal separation: max(observed_history) < cutoff <= min(target_future).
+    """
+    if train_end >= val_end:
+        raise ValueError(f"train_end ({train_end}) must be strictly before val_end ({val_end})")
+
     event_type_order = (
         pl.when(pl.col("event_type") == "view")
         .then(0)
@@ -164,8 +161,8 @@ def add_split_and_sessions(
         .alias("__event_type_order")
     )
 
-    ordered = (
-        events.join(split_lf, on="user_id", how="inner")
+    sessionized = _collect(
+        events.join(sampled_users.lazy(), on="user_id", how="inner")
         .with_columns(event_type_order)
         .sort(
             [
@@ -179,16 +176,7 @@ def add_split_and_sessions(
             nulls_last=True,
         )
         .with_columns(
-            [
-                pl.col("event_time")
-                .cum_count()
-                .over("user_id")
-                .sub(1)
-                .cast(pl.Int64)
-                .alias("__event_pos"),
-                pl.len().over("user_id").cast(pl.Int64).alias("__user_event_count"),
-                pl.col("event_time").shift(1).over("user_id").alias("__prev_event_time"),
-            ]
+            pl.col("event_time").shift(1).over("user_id").alias("__prev_event_time")
         )
         .with_columns(
             (
@@ -205,52 +193,146 @@ def add_split_and_sessions(
             .over("user_id")
             .sub(1)
             .cast(pl.Int64)
-            .alias("__session_index")
+            .alias("__global_sess_idx")
         )
         .with_columns(
-            pl.concat_str(
-                [pl.col("user_id"), pl.col("__session_index")], separator="_"
-            ).alias("session_id")
+            [
+                pl.col("event_time")
+                .min()
+                .over(["user_id", "__global_sess_idx"])
+                .alias("__sess_start"),
+                pl.col("event_time")
+                .max()
+                .over(["user_id", "__global_sess_idx"])
+                .alias("__sess_end"),
+            ]
         )
+        .drop(["__event_type_order", "__prev_event_time", "__session_break"])
+    )
+
+    # Audit boundary-crossing sessions that are excluded to prevent mid-session cuts
+    cross_train_mask = (pl.col("__sess_start") < train_end) & (pl.col("__sess_end") >= train_end)
+    cross_val_mask = (pl.col("__sess_start") < val_end) & (pl.col("__sess_end") >= val_end)
+    cross_train_ev = sessionized.filter(cross_train_mask)
+    cross_val_ev = sessionized.filter(cross_val_mask)
+    cross_train_sessions = cross_train_ev.select(["user_id", "__global_sess_idx"]).unique().height
+    cross_val_sessions = cross_val_ev.select(["user_id", "__global_sess_idx"]).unique().height
+
+    # 1. TRAIN: complete sessions strictly ending before train_end
+    train_ev = sessionized.filter(pl.col("__sess_end") < train_end)
+    train_users = (
+        train_ev.filter(pl.col("event_type").is_in(SCORED_EVENT_TYPES))
+        .select("user_id")
+        .unique()
+    )
+    train_ev = train_ev.join(train_users, on="user_id", how="inner").with_columns(
+        [
+            pl.lit("train").alias("split"),
+            pl.lit("full").alias("split_part"),
+            pl.lit("full").alias("history_scope"),
+        ]
+    )
+
+    # 2. VAL: target = complete sessions in [train_end, val_end), obs = complete sessions < train_end
+    val_tgt_all = sessionized.filter(
+        (pl.col("__sess_start") >= train_end) & (pl.col("__sess_end") < val_end)
+    )
+    val_users = (
+        val_tgt_all.filter(pl.col("event_type").is_in(SCORED_EVENT_TYPES))
+        .select("user_id")
+        .unique()
+    )
+    val_tgt_ev = val_tgt_all.join(val_users, on="user_id", how="inner").with_columns(
+        [
+            pl.lit("val").alias("split"),
+            pl.lit("target_future").alias("split_part"),
+            pl.lit("target_future").alias("history_scope"),
+        ]
+    )
+    val_obs_ev = (
+        sessionized.filter(pl.col("__sess_end") < train_end)
+        .join(val_users, on="user_id", how="inner")
         .with_columns(
-            pl.when(pl.col("split") == "train")
-            .then(pl.col("__user_event_count"))
-            .when(pl.col("__user_event_count") <= 1)
-            .then(pl.lit(0))
-            .otherwise(
-                (pl.col("__user_event_count") * 0.7)
-                .floor()
-                .cast(pl.Int64)
-            )
-            .alias("__observed_count")
-        )
-        .with_columns(
-            pl.when(pl.col("split") == "train")
-            .then(pl.lit("full"))
-            .when(pl.col("__event_pos") < pl.col("__observed_count"))
-            .then(pl.lit("observed_history"))
-            .otherwise(pl.lit("target_future"))
-            .alias("split_part")
-        )
-        .with_columns(
-            pl.when(pl.col("split") == "train")
-            .then(pl.lit("full"))
-            .when(pl.col("split_part") == "observed_history")
-            .then(pl.lit("observed_history"))
-            .otherwise(pl.lit("target_future"))
-            .alias("history_scope")
+            [
+                pl.lit("val").alias("split"),
+                pl.lit("observed_history").alias("split_part"),
+                pl.lit("observed_history").alias("history_scope"),
+            ]
         )
     )
 
-    return _collect(ordered).drop(
+    # 3. TEST: target = complete sessions >= val_end, obs = complete sessions < val_end
+    test_tgt_all = sessionized.filter(pl.col("__sess_start") >= val_end)
+    test_users = (
+        test_tgt_all.filter(pl.col("event_type").is_in(SCORED_EVENT_TYPES))
+        .select("user_id")
+        .unique()
+    )
+    test_tgt_ev = test_tgt_all.join(test_users, on="user_id", how="inner").with_columns(
         [
-            "__event_type_order",
-            "__prev_event_time",
-            "__session_break",
-            "__session_index",
-            "__observed_count",
+            pl.lit("test").alias("split"),
+            pl.lit("target_future").alias("split_part"),
+            pl.lit("target_future").alias("history_scope"),
         ]
     )
+    test_obs_ev = (
+        sessionized.filter(pl.col("__sess_end") < val_end)
+        .join(test_users, on="user_id", how="inner")
+        .with_columns(
+            [
+                pl.lit("test").alias("split"),
+                pl.lit("observed_history").alias("split_part"),
+                pl.lit("observed_history").alias("history_scope"),
+            ]
+        )
+    )
+
+    combined = (
+        pl.concat(
+            [train_ev, val_obs_ev, val_tgt_ev, test_obs_ev, test_tgt_ev],
+            how="vertical",
+        )
+        .with_columns(
+            pl.concat_str(
+                [pl.col("split"), pl.col("user_id"), pl.col("__global_sess_idx")],
+                separator="_",
+            ).alias("session_id")
+        )
+        .drop(["__global_sess_idx", "__sess_start", "__sess_end"])
+    )
+
+    assignments = pl.concat(
+        [
+            train_users.with_columns(pl.lit("train").alias("split")),
+            val_users.with_columns(pl.lit("val").alias("split")),
+            test_users.with_columns(pl.lit("test").alias("split")),
+        ],
+        how="vertical",
+    ).sort(["split", "user_id"])
+
+    boundary_audit = {
+        "split_strategy": "global_time_split_session_atomic",
+        "train_end_utc": train_end.isoformat(),
+        "val_end_utc": val_end.isoformat(),
+        "total_events_sampled_users": sessionized.height,
+        "total_sessions_sampled_users": sessionized.select(
+            ["user_id", "__global_sess_idx"]
+        ).unique().height,
+        "excluded_boundary_sessions_train_end": cross_train_sessions,
+        "excluded_boundary_events_train_end": cross_train_ev.height,
+        "excluded_boundary_sessions_val_end": cross_val_sessions,
+        "excluded_boundary_events_val_end": cross_val_ev.height,
+        "split_user_counts": {
+            "train": train_users.height,
+            "val": val_users.height,
+            "test": test_users.height,
+        },
+        "val_warm_users": val_obs_ev.select("user_id").unique().height,
+        "val_zero_history_users": val_users.height - val_obs_ev.select("user_id").unique().height,
+        "test_warm_users": test_obs_ev.select("user_id").unique().height,
+        "test_zero_history_users": test_users.height - test_obs_ev.select("user_id").unique().height,
+    }
+    return combined, assignments, boundary_audit
 
 
 def _allowed_events(events: pl.DataFrame) -> pl.DataFrame:
@@ -310,10 +392,20 @@ def build_user_features(
     events: pl.DataFrame,
     sessions: pl.DataFrame,
     assignments: pl.DataFrame,
+    *,
+    train_end: datetime,
+    val_end: datetime,
 ) -> pl.DataFrame:
     allowed = _allowed_events(events)
-    split_end = allowed.group_by("split").agg(
-        pl.col("event_time").max().alias("__observation_end")
+    split_end = pl.DataFrame(
+        {
+            "split": ["train", "val", "test"],
+            "__observation_end": [train_end, train_end, val_end],
+        },
+        schema={
+            "split": pl.String,
+            "__observation_end": pl.Datetime("us", "UTC"),
+        },
     )
 
     if allowed.is_empty():
@@ -368,7 +460,7 @@ def build_user_features(
         )
 
     session_features = (
-        sessions.group_by("user_id")
+        sessions.group_by(["user_id", "split"])
         .agg(
             [
                 pl.col("session_id").n_unique().cast(pl.Int64).alias("frequency_sessions"),
@@ -385,6 +477,7 @@ def build_user_features(
         else pl.DataFrame(
             schema={
                 "user_id": pl.Int64,
+                "split": pl.String,
                 "frequency_sessions": pl.Int64,
                 "total_sessions": pl.Int64,
                 "avg_session_duration_mins": pl.Float64,
@@ -393,7 +486,7 @@ def build_user_features(
     )
 
     features = assignments.join(aggregates, on=["user_id", "split"], how="left")
-    features = features.join(session_features, on="user_id", how="left")
+    features = features.join(session_features, on=["user_id", "split"], how="left")
 
     integer_columns = [
         "total_events",
@@ -469,14 +562,29 @@ def build_products(events: pl.DataFrame) -> pl.DataFrame:
         (pl.col("split") == "train") & (pl.col("split_part") == "full")
     )
 
-    catalog = events.group_by("product_id", maintain_order=True).agg(
-        [
-            pl.col("category_id").first().cast(pl.Int64).alias("category_id"),
-            pl.col("category_code").mode().first().fill_null("unknown").alias("category_code"),
-            pl.col("brand").mode().first().fill_null("unknown").alias("brand"),
-            pl.col("price").median().cast(pl.Float64).alias("price"),
-        ]
+    def _agg_catalog(frame: pl.DataFrame) -> pl.DataFrame:
+        return frame.group_by("product_id", maintain_order=True).agg(
+            [
+                pl.col("category_id").first().cast(pl.Int64).alias("category_id"),
+                pl.col("category_code").mode().first().fill_null("unknown").alias("category_code"),
+                pl.col("brand").mode().first().fill_null("unknown").alias("brand"),
+                pl.col("price").median().cast(pl.Float64).alias("price"),
+            ]
+        )
+
+    # Anti-leakage: compute static attributes strictly from Train (< T_TRAIN_END)
+    # whenever available; fall back to later splits ONLY for Unseen Items so that
+    # evaluation / UI display has metadata without leaking future prices into Train items.
+    train_catalog = _agg_catalog(train_events)
+    unseen_events = events.join(
+        train_catalog.select("product_id"), on="product_id", how="anti"
     )
+    fallback_catalog = (
+        _agg_catalog(unseen_events)
+        if not unseen_events.is_empty()
+        else pl.DataFrame(schema=train_catalog.schema)
+    )
+    catalog = pl.concat([train_catalog, fallback_catalog], how="vertical")
 
     train_stats = (
         train_events.group_by("product_id")
@@ -593,6 +701,8 @@ def build_pipeline(
     *,
     max_users: int,
     seed: int,
+    train_end: datetime,
+    val_end: datetime,
     overwrite: bool,
 ) -> dict[str, Any]:
     normalized_audit = pl.scan_parquet(normalized_path)
@@ -612,12 +722,20 @@ def build_pipeline(
     ).row(0, named=True)
 
     events_lf = load_events(normalized_path)
-    assignments, split_summary = assign_users(
+    sampled_users, sample_summary = sample_users(
         events_lf, max_users=max_users, seed=seed
     )
-    events = add_split_and_sessions(events_lf, assignments)
+    events, assignments, boundary_audit = add_global_time_split_and_sessions(
+        events_lf,
+        sampled_users,
+        train_end=train_end,
+        val_end=val_end,
+    )
+    split_summary = {**sample_summary, **boundary_audit}
     sessions = build_sessions(events)
-    users = build_user_features(events, sessions, assignments)
+    users = build_user_features(
+        events, sessions, assignments, train_end=train_end, val_end=val_end
+    )
     products = build_products(events)
     interactions = build_interactions(events, products)
 
@@ -674,15 +792,18 @@ def build_pipeline(
             "low_activity_users_retained": True,
             "rare_and_unseen_items_retained": True,
             "active_user_threshold": ACTIVE_EVENT_THRESHOLD,
-            "active_user_scope": "full train history; observed history for val/test",
-            "item_status_scope": "train only",
+            "active_user_scope": "full train history (< train_end); observed history before cutoff for val/test",
+            "item_status_scope": "train only (< train_end)",
             "target_future_preserved": True,
             "target_definition": "all scored valid interactions (view/cart/purchase)",
             "session_gap_seconds": SESSION_GAP_SECONDS,
-            "val_test_single_event_policy": "zero observed history; event remains target_future",
+            "session_atomic_no_mid_session_cut": True,
+            "train_end_utc": train_end.isoformat(),
+            "val_end_utc": val_end.isoformat(),
             "same_timestamp_tie_break": "event_time, event_type order, product_id, category_id, user_session",
             "temporal_evaluation_note": (
-                "Primary split is user-disjoint offline evaluation; a global temporal split is an optional extension."
+                "Primary split is session-atomic Global Time Split (17/7/7 days); "
+                "users_features primary key is (user_id, split)."
             ),
         },
         "split": split_summary,
@@ -736,6 +857,18 @@ def main() -> None:
         help="Behavior-independent sample size; use 0 to keep all valid users",
     )
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--train-end",
+        type=str,
+        default=DEFAULT_TRAIN_END,
+        help="UTC cutoff separating Train (01..train-end) and Val (default: 2019-10-18)",
+    )
+    parser.add_argument(
+        "--val-end",
+        type=str,
+        default=DEFAULT_VAL_END,
+        help="UTC cutoff separating Val and Test (default: 2019-10-25)",
+    )
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
 
@@ -745,6 +878,8 @@ def main() -> None:
         args.report_dir,
         max_users=args.max_users,
         seed=args.seed,
+        train_end=parse_utc_cutoff(args.train_end),
+        val_end=parse_utc_cutoff(args.val_end),
         overwrite=args.overwrite,
     )
     print(json.dumps(_jsonable(summary), ensure_ascii=False, indent=2))

@@ -132,6 +132,8 @@ def evaluate_recommendations(
         eval_users = [uid for uid, rel in gt_map.items() if rel]
         groups: dict[str, list[int]] = {
             "all": eval_users,
+            "warm_users": [uid for uid in eval_users if obs_map.get(uid, 0) > 0],
+            "zero_history": [uid for uid in eval_users if obs_map.get(uid, 0) == 0],
             "cold_start": [uid for uid in eval_users if obs_map.get(uid, 0) <= cold_start_threshold],
             "active_users": [uid for uid in eval_users if obs_map.get(uid, 0) > cold_start_threshold],
         }
@@ -304,8 +306,13 @@ def main() -> None:
     metrics_df.write_parquet(out_metrics_path, compression="snappy")
 
     print(f"[OK] Saved: {out_metrics_path} ({metrics_df.height:,} rows)")
-    print("\n=== Benchmark Summary (user_group == 'all') ===")
-    print(metrics_df.filter(pl.col("user_group") == "all"))
+    for grp in ("all", "warm_users", "zero_history", "active_users"):
+        sub = metrics_df.filter(
+            (pl.col("user_group") == grp) & (pl.col("metric").str.ends_with("@10"))
+        )
+        if not sub.is_empty():
+            print(f"\n=== Benchmark Summary @10 (user_group == '{grp}') ===")
+            print(sub.pivot(on="metric", index="model_name", values="score").sort("model_name"))
 
 
 if __name__ == "__main__":

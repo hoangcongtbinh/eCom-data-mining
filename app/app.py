@@ -210,7 +210,7 @@ def render_tab1_overview_and_clusters(data: dict[str, pd.DataFrame | None]) -> N
         return
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Tổng Users", f"{len(users):,}")
+    c1.metric("Tổng Users", f"{users['user_id'].nunique():,}")
     c2.metric("Tổng Sản phẩm", f"{len(products):,}")
     c3.metric("Tổng Phiên (>30p)", f"{len(sessions):,}")
     c4.metric("Cặp Tương tác", f"{len(interactions):,}")
@@ -384,7 +384,13 @@ def render_tab1_overview_and_clusters(data: dict[str, pd.DataFrame | None]) -> N
         )
         return
 
-    merged = users.merge(clusters[["user_id", "cluster_id", "cluster_name"]], on="user_id", how="inner")
+    train_users = users[users["split"] == "train"]
+    train_clusters = clusters[clusters["split"] == "train"]
+    merged = train_users.merge(
+        train_clusters[["user_id", "split", "cluster_id", "cluster_name"]],
+        on=["user_id", "split"],
+        how="inner",
+    )
     profile = (
         merged.groupby(["cluster_id", "cluster_name"], as_index=False)
         .agg(
@@ -570,20 +576,21 @@ def render_tab4_backtesting(data: dict[str, pd.DataFrame | None], top_k: int) ->
 
     sel_user = c2.selectbox("Chọn Test User ID", options=candidate_users)
 
-    # User profile banner
-    u_row = users[users["user_id"] == sel_user].iloc[0]
+    # User profile banner (strictly split == 'test' under composite key (user_id, split))
+    u_match = users[(users["user_id"] == sel_user) & (users["split"] == "test")]
+    u_row = u_match.iloc[0] if not u_match.empty else users[users["user_id"] == sel_user].iloc[0]
     cluster_id: int | None = None
     cluster_label = "Chưa có (Chờ Step 4)"
     if clusters is not None:
-        c_match = clusters[clusters["user_id"] == sel_user]
+        c_match = clusters[(clusters["user_id"] == sel_user) & (clusters["split"] == "test")]
         if not c_match.empty:
             cluster_id = int(c_match.iloc[0]["cluster_id"])
             cluster_label = f"Cụm {cluster_id} — {c_match.iloc[0]['cluster_name']}"
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Cụm dự đoán", cluster_label)
-    m2.metric("Số phiên (70% đầu)", int(u_row["frequency_sessions"]))
-    m3.metric("Chi tiêu (70% đầu)", f"${u_row['monetary_total']:,.2f}")
+    m2.metric("Số phiên (01–24/10)", int(u_row["frequency_sessions"]))
+    m3.metric("Chi tiêu (01–24/10)", f"${u_row['monetary_total']:,.2f}")
     m4.metric("Ngành hàng chính", str(u_row["top_category"]))
 
     # Split user's observed_history & target_future
@@ -633,11 +640,11 @@ def render_tab4_backtesting(data: dict[str, pd.DataFrame | None], top_k: int) ->
         elif data.get("rules_by_cluster") is None and data.get("seq_patterns") is None:
             st.info("Chưa có dữ liệu luật Step 5 (`rules_by_cluster.parquet` / `seq_patterns_by_cluster.parquet`).")
         elif not obs_items_set:
-            st.info("User thuộc nhóm `zero_history` (không có lịch sử quan sát ở 70% đầu) nên không kích hoạt luật cụm.")
+            st.info("User thuộc nhóm `zero_history` (chưa có lịch sử quan sát trước 25/10) nên không kích hoạt luật cụm.")
         else:
             r_col, s_col = st.columns(2)
             with r_col:
-                st.caption("Luật FP-Growth (chỉ kích hoạt khi **đủ toàn bộ vế trái** xuất hiện trong 70% lịch sử)")
+                st.caption("Luật FP-Growth (chỉ kích hoạt khi **đủ toàn bộ vế trái** xuất hiện trong lịch sử 01–24/10)")
                 if act_rules_df.empty:
                     st.write("Không có luật FP-Growth nào khớp với lịch sử user trong cụm này.")
                 else:

@@ -29,8 +29,10 @@ MODEL_PRIORITY: dict[str, int] = {
 
 
 def assign_activity_bucket(obs_events: int, cold_start_threshold: int = 3) -> str:
+    if obs_events == 0:
+        return "0. Zero-history (0)"
     if obs_events <= cold_start_threshold:
-        return f"1. Cold-start (<={cold_start_threshold})"
+        return f"1. Few-shot (1-{cold_start_threshold})"
     if obs_events <= 15:
         return f"2. Medium ({cold_start_threshold + 1}-15)"
     if obs_events <= 30:

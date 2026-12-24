@@ -40,6 +40,7 @@ DEFAULT_SEQ_PATH = "data/rules/seq_patterns_by_cluster.parquet"
 
 def build_interaction_matrices(
     interactions_path: str | Path,
+    min_train_interactions: int = 1,
 ) -> tuple[
     sparse.csr_matrix,
     dict[int, int],
@@ -49,10 +50,11 @@ def build_interaction_matrices(
 ]:
     """Load interactions_split.parquet and build the Train CSR matrix + item index maps.
 
-    Per DATA_CONTRACT.md §2.4 / §2.6, the CF/ALS catalog only contains items with
-    `eligible_for_training == True` (train_interactions >= 10). Rare/Unseen items
-    are excluded from the matrix (and therefore never recommended), but they stay
-    in `target_future`, so evaluation is not altered.
+    Option 3 (default `min_train_interactions=1`): include 100% of items observed in
+    Train (`Frequent + Rare`, excluding only `Unseen Item`s that have zero Train
+    history). Spurious 1-click similarity in Item-CF is controlled via Shrinkage
+    Cosine, and ALS uses L2 regularization. Passing `min_train_interactions=10`
+    restricts the catalog to `eligible_for_training == True` items only.
     """
     df = pl.read_parquet(interactions_path)
 
@@ -65,14 +67,24 @@ def build_interaction_matrices(
     train_all = df.filter(
         (pl.col("split") == "train") & (pl.col("split_part") == "full")
     )
-    train_df = train_all.filter(pl.col("eligible_for_training"))
+    if min_train_interactions <= 1:
+        train_df = train_all
+    else:
+        kept_items = (
+            train_all.group_by("product_id")
+            .agg(pl.col("event_counts").sum().alias("__train_ev"))
+            .filter(pl.col("__train_ev") >= min_train_interactions)
+            .select("product_id")
+        )
+        train_df = train_all.join(kept_items, on="product_id", how="inner")
+
     if train_df.is_empty():
         raise ValueError(
-            "No eligible training rows found "
-            "(split='train', split_part='full', eligible_for_training=True)."
+            f"No training rows found for min_train_interactions={min_train_interactions}."
         )
     print(
-        f"[Catalog] eligible items: {train_df['product_id'].n_unique():,} / "
+        f"[Catalog] min_train_interactions={min_train_interactions} -> "
+        f"{train_df['product_id'].n_unique():,} / "
         f"{train_all['product_id'].n_unique():,} train items "
         f"({train_df.height:,} / {train_all.height:,} train interactions)"
     )
@@ -165,13 +177,20 @@ def load_ground_truth(df: pl.DataFrame, split: str) -> dict[int, set[int]]:
     return gt
 
 
-def load_user_clusters(clusters_path: str | Path) -> dict[int, int]:
-    """Load user_id -> cluster_id mapping if TV2's user_clusters.parquet exists."""
+def load_user_clusters(clusters_path: str | Path) -> dict[tuple[int, str], int]:
+    """Load (user_id, split) -> cluster_id mapping if TV2's user_clusters.parquet exists."""
     path = Path(clusters_path)
     if not path.exists():
         return {}
-    cdf = pl.read_parquet(path).select(["user_id", "cluster_id"])
-    return {int(u): int(c) for u, c in zip(cdf["user_id"].to_list(), cdf["cluster_id"].to_list())}
+    cdf = pl.read_parquet(path).select(["user_id", "split", "cluster_id"])
+    return {
+        (int(u), str(s)): int(c)
+        for u, s, c in zip(
+            cdf["user_id"].to_list(),
+            cdf["split"].to_list(),
+            cdf["cluster_id"].to_list(),
+        )
+    }
 
 
 def safe_rule_boost(
@@ -181,11 +200,11 @@ def safe_rule_boost(
 ) -> dict[int, float]:
     """Call TV3's src.rule_scorer.score_candidates_by_rules.
 
-    Returns 0.0 only when the user has no cluster (expected, e.g. no clusters file).
+    Returns 0.0 only when the user has no warm cluster (`cluster_id is None` or `< 0`).
     Any error raised by the rule scorer propagates instead of being swallowed, so a
     broken import or a corrupt rules file can no longer silently zero the boost.
     """
-    if cluster_id is None or not candidate_items:
+    if cluster_id is None or int(cluster_id) < 0 or not candidate_items:
         return {int(pid): 0.0 for pid in candidate_items}
     raw = score_candidates_by_rules(
         observed_items=observed_items,
@@ -195,7 +214,7 @@ def safe_rule_boost(
     return {int(pid): float(raw.get(int(pid), 0.0)) for pid in candidate_items}
 
 
-def check_rule_inputs(user_clusters: dict[int, int]) -> None:
+def check_rule_inputs(user_clusters: dict[tuple[int, str], int]) -> None:
     """Warn loudly (not silently) when rule boost will be all zeros."""
     missing = [p for p in (DEFAULT_RULES_PATH, DEFAULT_SEQ_PATH) if not Path(p).exists()]
     if not user_clusters:
@@ -239,9 +258,15 @@ class PopularityModel:
 
 
 class ItemCFModel:
-    """Sparse Item-based Collaborative Filtering using L2-normalized cosine similarity."""
+    """Sparse Item-based Collaborative Filtering with Shrinkage Cosine similarity.
 
-    def __init__(self) -> None:
+    sim_shrunk(i, j) = (n_ij / (n_ij + shrinkage)) * cosine(i, j),
+    where n_ij is the number of co-interacting users between items i and j.
+    This suppresses spurious cosine=1.0 spikes on rare (1-2 click) items.
+    """
+
+    def __init__(self, shrinkage: float = 15.0) -> None:
+        self.shrinkage = float(shrinkage)
         self.item_sim: sparse.csr_matrix | None = None
 
     def fit(self, train_csr: sparse.csr_matrix) -> ItemCFModel:
@@ -250,9 +275,25 @@ class ItemCFModel:
         norms[norms == 0.0] = 1.0
         inv_norms = sparse.diags(1.0 / norms, format="csr", dtype=np.float32)
         item_normed = inv_norms @ item_user
-        self.item_sim = (item_normed @ item_normed.T).tocsr()
-        self.item_sim.setdiag(0.0)
-        self.item_sim.eliminate_zeros()
+        cos_sim = (item_normed @ item_normed.T).tocsr()
+        cos_sim.setdiag(0.0)
+        cos_sim.eliminate_zeros()
+
+        if self.shrinkage > 0.0:
+            item_user_bin = item_user.copy()
+            item_user_bin.data = np.ones_like(item_user_bin.data, dtype=np.float32)
+            cooc = (item_user_bin @ item_user_bin.T).tocsr()
+            cooc.setdiag(0.0)
+            cooc.eliminate_zeros()
+            cooc.data = cooc.data / (cooc.data + np.float32(self.shrinkage))
+            cos_sim = cos_sim.multiply(cooc).tocsr()
+            cos_sim.eliminate_zeros()
+
+        self.item_sim = cos_sim
+        print(
+            f"[Item-CF] shrinkage={self.shrinkage:.1f}, "
+            f"item_sim={self.item_sim.shape}, nnz={self.item_sim.nnz:,}"
+        )
         return self
 
     def score_all(
@@ -262,6 +303,8 @@ class ItemCFModel:
     ) -> np.ndarray:
         if self.item_sim is None:
             raise RuntimeError("ItemCFModel must be fitted before scoring.")
+        if user_row.nnz == 0:
+            return np.zeros(self.item_sim.shape[0], dtype=np.float32)
         scores = (user_row @ self.item_sim).toarray().ravel().astype(np.float32)
         if filter_already_liked_items and user_row.nnz > 0:
             scores[user_row.indices] = -np.inf
@@ -396,7 +439,11 @@ class HybridRetriever:
 
         pool_k = min(max(top_n * 2, 100), len(self.idx_to_item))
         cf_all = self.item_cf.score_all(user_row, filter_already_liked_items=True)
-        cf_idx, _ = self.item_cf.recommend(user_row, N=pool_k)
+        if pool_k > 0:
+            cf_top = np.argpartition(cf_all, -pool_k)[-pool_k:]
+            cf_idx = cf_top[np.argsort(cf_all[cf_top])[::-1]].astype(np.int32)
+        else:
+            cf_idx = np.array([], dtype=np.int32)
         als_idx, _ = self.als.recommend_fold_in(user_row, N=pool_k)
 
         cand_indices = list(dict.fromkeys(als_idx.tolist() + cf_idx.tolist()))
@@ -513,7 +560,7 @@ def export_candidates_val_test(
     retriever: HybridRetriever,
     full_df: pl.DataFrame,
     item_to_idx: dict[int, int],
-    user_clusters: dict[int, int],
+    user_clusters: dict[tuple[int, str], int],
     out_path: str | Path,
     top_n: int = 50,
 ) -> pl.DataFrame:
@@ -524,7 +571,7 @@ def export_candidates_val_test(
         for i, uid in enumerate(users):
             uid_int = int(uid)
             cands = retriever.retrieve_for_user(
-                obs_csr[i], cluster_id=user_clusters.get(uid_int), top_n=top_n
+                obs_csr[i], cluster_id=user_clusters.get((uid_int, split)), top_n=top_n
             )
             for rank, c in enumerate(cands, start=1):
                 rows.append(
@@ -567,7 +614,7 @@ def export_recs_output_tv4(
     full_df: pl.DataFrame,
     item_to_idx: dict[int, int],
     idx_to_item: np.ndarray,
-    user_clusters: dict[int, int],
+    user_clusters: dict[tuple[int, str], int],
     out_path: str | Path,
     top_k: int = 20,
     hybrid_out_path: str | Path | None = None,
@@ -587,7 +634,7 @@ def export_recs_output_tv4(
         uid_int = int(uid)
         user_row = test_obs_csr[i]
         gt_items = test_gt.get(uid_int, set())
-        cid = user_clusters.get(uid_int)
+        cid = user_clusters.get((uid_int, "test"))
 
         pop_idx, pop_sc = popularity.recommend(user_row, N=top_k)
         cf_idx, cf_sc = item_cf.recommend(user_row, N=top_k)
@@ -596,8 +643,8 @@ def export_recs_output_tv4(
 
         model_outputs = [
             ("popularity", [int(idx_to_item[x]) for x in pop_idx], pop_sc.tolist(), "Top bán chạy toàn sàn"),
-            ("item_cf", [int(idx_to_item[x]) for x in cf_idx], cf_sc.tolist(), "Tương đồng hành vi Item-CF"),
-            ("als", [int(idx_to_item[x]) for x in als_idx], als_sc.tolist(), "ALS Fold-in từ lịch sử 70%"),
+            ("item_cf", [int(idx_to_item[x]) for x in cf_idx], cf_sc.tolist(), "Tương đồng hành vi Item-CF (Shrinkage)"),
+            ("als", [int(idx_to_item[x]) for x in als_idx], als_sc.tolist(), "ALS Fold-in từ lịch sử trước mốc Test"),
         ]
         for model_name, pids, scores, exp in model_outputs:
             for rank, (pid, sc) in enumerate(zip(pids, scores), start=1):
@@ -691,13 +738,27 @@ def main() -> None:
     parser.add_argument("--alpha", type=float, default=0.55)
     parser.add_argument("--beta", type=float, default=0.30)
     parser.add_argument("--gamma", type=float, default=0.15)
+    parser.add_argument(
+        "--min-train-interactions",
+        type=int,
+        default=1,
+        help="Minimum Train interactions for catalog inclusion (1 = Option 3 all Train items; 10 = Frequent only)",
+    )
+    parser.add_argument(
+        "--cf-shrinkage",
+        type=float,
+        default=15.0,
+        help="Shrinkage lambda for Item-CF cosine similarity: n_ij / (n_ij + lambda)",
+    )
     parser.add_argument("--tune", action="store_true", help="Tune ALS hyperparameters on val")
     parser.add_argument("--export", action="store_true", help="Export candidates_val_test & recs_output")
     parser.add_argument("--top-candidates", type=int, default=50)
     parser.add_argument("--top-recs", type=int, default=20)
     args = parser.parse_args()
 
-    train_csr, _, item_to_idx, idx_to_item, full_df = build_interaction_matrices(args.interactions)
+    train_csr, _, item_to_idx, idx_to_item, full_df = build_interaction_matrices(
+        args.interactions, min_train_interactions=args.min_train_interactions
+    )
     obs_users, obs_csr = build_observed_matrix(full_df, args.split, item_to_idx)
     user_clusters = load_user_clusters(args.clusters)
 
@@ -717,7 +778,7 @@ def main() -> None:
         )
 
     popularity = PopularityModel().fit(train_csr)
-    item_cf = ItemCFModel().fit(train_csr)
+    item_cf = ItemCFModel(shrinkage=args.cf_shrinkage).fit(train_csr)
     als = ALSFoldInModel(factors=factors, regularization=reg, iterations=iters).fit(train_csr)
     retriever = HybridRetriever(
         item_cf=item_cf,
@@ -735,7 +796,7 @@ def main() -> None:
         user_row = obs_csr[i]
         observed_pids = {int(idx_to_item[idx]) for idx in user_row.indices.tolist()}
         cands = retriever.retrieve_for_user(
-            user_row, cluster_id=user_clusters.get(int(obs_users[i])), top_n=args.top_k
+            user_row, cluster_id=user_clusters.get((int(obs_users[i]), args.split)), top_n=args.top_k
         )
         assert len(cands) == args.top_k
         assert not ({c["product_id"] for c in cands} & observed_pids), "Leaked observed item!"

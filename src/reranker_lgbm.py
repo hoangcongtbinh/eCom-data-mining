@@ -229,6 +229,7 @@ def build_reranker_features(
         users_df[
             [
                 "user_id",
+                "split",
                 "recency_days",
                 "frequency_sessions",
                 "monetary_total",
@@ -242,13 +243,13 @@ def build_reranker_features(
                 "top_category",
             ]
         ],
-        on="user_id",
+        on=["user_id", "split"],
         how="left",
     )
 
     df = df.merge(
-        clusters_df[["user_id", "cluster_id", "cluster_name", "distance_to_center"]],
-        on="user_id",
+        clusters_df[["user_id", "split", "cluster_id", "cluster_name", "distance_to_center"]],
+        on=["user_id", "split"],
         how="left",
     )
 
@@ -279,8 +280,8 @@ def build_reranker_features(
     )
 
     df["cf_als_ratio"] = df["item_cf_score"] / (np.maximum(df["als_score"], 0.0) + 1e-6)
-    user_max_hybrid = df.groupby("user_id")["hybrid_score"].transform("max")
-    user_mean_hybrid = df.groupby("user_id")["hybrid_score"].transform("mean")
+    user_max_hybrid = df.groupby(["user_id", "split"])["hybrid_score"].transform("max")
+    user_mean_hybrid = df.groupby(["user_id", "split"])["hybrid_score"].transform("mean")
     df["score_gap_from_top1"] = user_max_hybrid - df["hybrid_score"]
     df["score_ratio_to_user_mean"] = df["hybrid_score"] / (user_mean_hybrid + 1e-6)
     df["rule_x_hybrid"] = df["rule_boost_score"] * df["hybrid_score"]
@@ -309,26 +310,31 @@ def build_reranker_features(
             on="product_id",
             how="left",
         )
-        user_total_obs = obs_enriched.groupby("user_id")["interaction_score"].sum().rename("u_tot_score")
+        user_total_obs = (
+            obs_enriched.groupby(["user_id", "split"])["interaction_score"]
+            .sum()
+            .rename("u_tot_score")
+            .reset_index()
+        )
 
         ucat = (
-            obs_enriched.groupby(["user_id", "category_code"])["interaction_score"]
+            obs_enriched.groupby(["user_id", "split", "category_code"])["interaction_score"]
             .sum()
             .reset_index()
-            .merge(user_total_obs, on="user_id", how="left")
+            .merge(user_total_obs, on=["user_id", "split"], how="left")
         )
         ucat["user_cat_affinity"] = ucat["interaction_score"] / (ucat["u_tot_score"] + 1e-6)
 
         ubrand = (
-            obs_enriched.groupby(["user_id", "brand"])["interaction_score"]
+            obs_enriched.groupby(["user_id", "split", "brand"])["interaction_score"]
             .sum()
             .reset_index()
-            .merge(user_total_obs, on="user_id", how="left")
+            .merge(user_total_obs, on=["user_id", "split"], how="left")
         )
         ubrand["user_brand_affinity"] = ubrand["interaction_score"] / (ubrand["u_tot_score"] + 1e-6)
 
         uitem = (
-            obs_enriched.groupby(["user_id", "product_id"])["interaction_score"]
+            obs_enriched.groupby(["user_id", "split", "product_id"])["interaction_score"]
             .sum()
             .reset_index()
             .rename(columns={"interaction_score": "user_item_prev_score"})
@@ -336,18 +342,18 @@ def build_reranker_features(
         uitem["user_previously_interacted"] = 1
 
         df = df.merge(
-            ucat[["user_id", "category_code", "user_cat_affinity"]],
-            on=["user_id", "category_code"],
+            ucat[["user_id", "split", "category_code", "user_cat_affinity"]],
+            on=["user_id", "split", "category_code"],
             how="left",
         )
         df = df.merge(
-            ubrand[["user_id", "brand", "user_brand_affinity"]],
-            on=["user_id", "brand"],
+            ubrand[["user_id", "split", "brand", "user_brand_affinity"]],
+            on=["user_id", "split", "brand"],
             how="left",
         )
         df = df.merge(
-            uitem[["user_id", "product_id", "user_previously_interacted", "user_item_prev_score"]],
-            on=["user_id", "product_id"],
+            uitem[["user_id", "split", "product_id", "user_previously_interacted", "user_item_prev_score"]],
+            on=["user_id", "split", "product_id"],
             how="left",
         )
         df["user_cat_affinity"] = df["user_cat_affinity"].fillna(0.0)
@@ -361,15 +367,16 @@ def build_reranker_features(
         df["user_item_prev_score"] = 0.0
 
     if target_future_df is not None:
-        hit_pairs = set(
+        hit_triples = set(
             zip(
                 target_future_df["user_id"].astype(int),
                 target_future_df["product_id"].astype(int),
+                target_future_df["split"].astype(str),
             )
         )
         df["is_hit"] = [
-            (int(u), int(p)) in hit_pairs
-            for u, p in zip(df["user_id"], df["product_id"])
+            (int(u), int(p), str(s)) in hit_triples
+            for u, p, s in zip(df["user_id"], df["product_id"], df["split"])
         ]
 
     return df

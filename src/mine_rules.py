@@ -38,8 +38,12 @@ def load_train_sessions_with_clusters(
     print(f"[*] Đang tải {sessions_path} (lọc split == 'train')...")
     sessions_df = pl.read_parquet(sessions_path).filter(pl.col("split") == "train")
     
-    print(f"[*] Đang tải {clusters_path}...")
-    clusters_df = pl.read_parquet(clusters_path).select(["user_id", "cluster_id"])
+    print(f"[*] Đang tải {clusters_path} (lọc split == 'train')...")
+    clusters_df = (
+        pl.read_parquet(clusters_path)
+        .filter(pl.col("split") == "train")
+        .select(["user_id", "cluster_id"])
+    )
     
     # Join sessions với clusters theo user_id
     joined_df = sessions_df.join(clusters_df, on="user_id", how="inner")

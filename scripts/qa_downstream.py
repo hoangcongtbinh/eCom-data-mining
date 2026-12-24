@@ -88,12 +88,13 @@ def check_candidates(
         add_error(errors, "candidates contains a split other than val/test")
     if candidates.select(["user_id", "product_id", "split"]).is_duplicated().any():
         add_error(errors, "candidates contains duplicate user-item-split rows")
-    target_users = set(
-        users.filter(pl.col("split").is_in(["val", "test"]))["user_id"].to_list()
+    target_user_splits = users.filter(pl.col("split").is_in(["val", "test"])).select(
+        ["user_id", "split"]
     )
-    candidate_users = set(candidates["user_id"].unique().to_list())
-    if not candidate_users <= target_users:
-        add_error(errors, "candidates contains users outside Val/Test")
+    if candidates.select(["user_id", "split"]).unique().join(
+        target_user_splits, on=["user_id", "split"], how="anti"
+    ).height:
+        add_error(errors, "candidates contains (user_id, split) absent from Val/Test users_features")
     leaked_columns = sorted(TARGET_NAMES & set(candidates.columns))
     if leaked_columns:
         add_error(errors, f"candidates contains target-like columns: {leaked_columns}")
@@ -107,14 +108,17 @@ def check_clusters(
     check_columns(clusters, REQUIRED_CLUSTER_COLUMNS, "clusters", errors)
     if not REQUIRED_CLUSTER_COLUMNS <= set(clusters.columns):
         return
-    if clusters.select("user_id").is_duplicated().any():
-        add_error(errors, "user_clusters contains duplicate user_id rows")
-    user_map = users.select(["user_id", "split"])
-    joined = clusters.join(user_map, on="user_id", how="left", suffix="_users")
-    if joined.filter(pl.col("split_users").is_null()).height:
-        add_error(errors, "user_clusters contains users absent from users_features")
-    if joined.filter(pl.col("split") != pl.col("split_users")).height:
-        add_error(errors, "user_clusters.split does not match users_features.split")
+    if clusters.select(["user_id", "split"]).is_duplicated().any():
+        add_error(errors, "user_clusters contains duplicate (user_id, split) rows")
+    user_map = users.select(["user_id", "split"]).with_columns(pl.lit(True).alias("__in_users"))
+    joined = clusters.join(user_map, on=["user_id", "split"], how="left")
+    if joined.filter(pl.col("__in_users").is_null()).height:
+        add_error(errors, "user_clusters contains (user_id, split) absent from users_features")
+    if clusters.height != users.height:
+        add_error(
+            errors,
+            f"user_clusters row count ({clusters.height}) does not match users_features ({users.height})",
+        )
 
 
 def check_feature_target_independence(
@@ -186,13 +190,19 @@ def check_feature_target_independence(
             + repr(changed_features),
         )
 
-    target_pairs = set(zip(target["user_id"], target["product_id"]))
+    target_triples = set(
+        zip(
+            target["user_id"].astype(int),
+            target["product_id"].astype(int),
+            target["split"].astype(str),
+        )
+    )
     expected_hits = [
-        (u, p) in target_pairs
-        for u, p in zip(with_target["user_id"], with_target["product_id"])
+        (int(u), int(p), str(s)) in target_triples
+        for u, p, s in zip(with_target["user_id"], with_target["product_id"], with_target["split"])
     ]
     if with_target["is_hit"].astype(bool).tolist() != expected_hits:
-        add_error(errors, "is_hit does not match target_future user-product pairs")
+        add_error(errors, "is_hit does not match target_future (user_id, product_id, split) triples")
 
     return {
         "feature_count": len(FEATURE_COLS),

@@ -439,7 +439,8 @@ def plot_clustering_diagnostics(
     axes[0].set_ylabel("Cluster Samples")
     axes[0].legend(loc="best", fontsize=9)
 
-    split_dist = compute_split_distribution(all_df_with_clusters)
+    warm_df_with_clusters = all_df_with_clusters[all_df_with_clusters["cluster_id"] >= 0]
+    split_dist = compute_split_distribution(warm_df_with_clusters)
     split_dist["Cluster Label"] = [
         f"C{r.cluster_id}: {r.cluster_name}" for _, r in split_dist.iterrows()
     ]
@@ -453,7 +454,7 @@ def plot_clustering_diagnostics(
         palette=split_palette,
         ax=axes[1],
     )
-    axes[1].set_title("Cluster Proportion Stability Across Train / Val / Test (%)", fontweight="bold")
+    axes[1].set_title("Warm-User Cluster Stability Across Train / Val / Test (%)", fontweight="bold")
     axes[1].set_xlabel("Dataset Split")
     axes[1].set_ylabel("Percentage of Users (%)")
     axes[1].legend(title="Cluster Persona", loc="best", fontsize=9)
@@ -581,8 +582,9 @@ def run_clustering_pipeline(
         fig_dir=fig_dir,
     )
 
+    train_with_clusters = all_df_with_clusters[all_df_with_clusters["split"] == "train"]
     profile_summary = (
-        all_df_with_clusters.groupby(["cluster_id", "cluster_name"])
+        train_with_clusters.groupby(["cluster_id", "cluster_name"])
         .agg(
             user_count=("user_id", "count"),
             recency_days_mean=("recency_days", "mean"),
