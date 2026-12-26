@@ -50,19 +50,19 @@ Tổng cộng sinh được **1,233 luật kết hợp** (`rules_by_cluster.parq
 - **Tối ưu 8GB RAM:** `sparse=True` + `Top-300 Frequent Item` + giới hạn 15 item gần nhất $\rightarrow$ giảm thời gian chạy từ **>25 phút xuống còn 24 giây**.
 
 ### Slide 2: Phân bố Luật & Chuỗi tuần tự theo 4 Cụm
-- **Biểu đồ chèn:** `report/task3_Hoang/figures/rules_distribution_by_cluster.png`
+- **Biểu đồ chèn:** `report/figures/rules_distribution_by_cluster.png`
 - **Điểm nhấn:**
   - Tổng cộng: **1,233 luật kết hợp** & **12,704 chuỗi tuần tự** (`count >= 5`).
   - Cụm `Regular_Active_Buyers` tuy ít user nhất (`3,804`) nhưng sinh tới `1,000` luật Item nhờ hành vi mua lặp lại rõ nét.
 
 ### Slide 3: Top Luật Kết hợp Tiêu biểu
-- **Biểu đồ chèn:** `report/task3_Hoang/figures/top_rules_lift_confidence.png`
+- **Biểu đồ chèn:** `report/figures/top_rules_lift_confidence.png`
 - **Điểm nhấn:**
   - Các luật đạt `Lift` cao (`> 10x – 78x`) phản ánh chính xác hành vi mua kèm (ví dụ: `apparel.shoes => apparel.shoes.keds`, `asus => acer` trong `computers.notebook`).
   - `src/rule_scorer.py` đạt tốc độ **`0.757 ms/user`**, coverage **`52.0%`** trên tập `val`.
 
 ### Slide 4: Kết quả Ablation Study trên Tập Test (8,000 Users)
-- **Biểu đồ chèn:** `report/task3_Hoang/figures/ablation_ndcg_hitrate_comparison.png`
+- **Biểu đồ chèn:** `report/figures/ablation_ndcg_hitrate_comparison.png`
 - **Bảng số liệu:**
   - `Precision@10`: `0.0168` $\rightarrow$ **`0.0199`** (**+18.4%**)
   - `NDCG@10`: `0.0550` $\rightarrow$ **`0.0633`** (**+15.1%**)

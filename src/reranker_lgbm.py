@@ -615,7 +615,7 @@ def run_reranker_pipeline(
     output_lgbm_path: str | Path = "data/recs/recs_lgbm.parquet",
     output_final_path: str | Path = "data/recs/recs_output.parquet",
     output_model_path: str | Path = "data/recs/lgbm_reranker.pkl",
-    fig_dir: str | Path = "data/recs/figures",
+    fig_dir: str | Path = "report/figures",
     top_k_output: int = 20,
     random_state: int = 42,
 ) -> dict[str, Any]:
@@ -827,6 +827,7 @@ def main() -> None:
     parser.add_argument("--out-lgbm", type=str, default="data/recs/recs_lgbm.parquet")
     parser.add_argument("--out-final", type=str, default="data/recs/recs_output.parquet")
     parser.add_argument("--model-out", type=str, default="data/recs/lgbm_reranker.pkl")
+    parser.add_argument("--fig-dir", type=str, default="report/figures")
     parser.add_argument("--top-k", type=int, default=20)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -840,6 +841,7 @@ def main() -> None:
         output_lgbm_path=args.out_lgbm,
         output_final_path=args.out_final,
         output_model_path=args.model_out,
+        fig_dir=args.fig_dir,
         top_k_output=args.top_k,
         random_state=args.seed,
     )

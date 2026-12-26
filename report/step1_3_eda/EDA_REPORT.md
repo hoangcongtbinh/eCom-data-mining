@@ -15,7 +15,7 @@ Phân tích được chạy trên nhóm User đã chọn trong pipeline TV1. So 
 | `cart` | 24,580 | 8,951 |
 | `purchase` | 19,539 | 9,269 |
 
-![Event funnel](01_event_funnel.png)
+![Event funnel](../figures/01_event_funnel.png)
 
 | Chỉ số chuyển đổi theo User | Tỷ lệ |
 |---|---:|
@@ -27,13 +27,13 @@ Các tỷ lệ trên là tỷ lệ bao phủ User theo từng event type, không
 
 ## Thời gian và ngành hàng
 
-![Events by hour](02_events_by_hour.png)
+![Events by hour](../figures/02_events_by_hour.png)
 
-![Events by weekday](03_events_by_weekday.png)
+![Events by weekday](../figures/03_events_by_weekday.png)
 
-![Top categories](04_top_categories.png)
+![Top categories](../figures/04_top_categories.png)
 
-![Top brands](05_top_brands.png)
+![Top brands](../figures/05_top_brands.png)
 
 ## So sánh session gốc và session mới
 
@@ -49,9 +49,9 @@ Các tỷ lệ trên là tỷ lệ bao phủ User theo từng event type, không
 | Duration median (P50, giây) | 68.00 | 102.00 |
 | Duration P75 (giây) | 277.00 | 395.00 |
 
-![Session count comparison](06_session_count_comparison.png)
+![Session count comparison](../figures/06_session_count_comparison.png)
 
-![Session duration comparison](07_session_duration_comparison.png)
+![Session duration comparison](../figures/07_session_duration_comparison.png)
 
 ## Kết luận sử dụng cho báo cáo
 

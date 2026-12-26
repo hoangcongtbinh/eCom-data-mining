@@ -1,14 +1,15 @@
 """Generate Hoàng Công's EDA evidence for the TV1 Step 1-3 pipeline.
 
 The analysis is intentionally run on the selected, normalized users used by
-the processed outputs.  It creates reproducible PNG charts and a JSON/Markdown
-summary under ``report/step1_3_eda``.
+the processed outputs.  It creates reproducible PNG charts under
+``report/figures`` and a JSON/Markdown summary under ``report/step1_3_eda``.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -124,8 +125,11 @@ def generate(
     normalized_path: Path,
     processed_dir: Path,
     output_dir: Path,
+    fig_dir: Path | None = None,
 ) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
+    fig_dir = Path("report/figures") if fig_dir is None else fig_dir
+    fig_dir.mkdir(parents=True, exist_ok=True)
 
     users = pl.read_parquet(processed_dir / "users_features.parquet")
     sessions = pl.read_parquet(processed_dir / "sessions_baskets.parquet")
@@ -196,7 +200,7 @@ def generate(
     save_bar(
         funnel["event_type"].to_list(),
         funnel["event_count"].cast(pl.Float64).to_list(),
-        output_dir / "01_event_funnel.png",
+        fig_dir / "01_event_funnel.png",
         title="Event funnel trong nhóm User được chọn",
         xlabel="Event type",
         ylabel="Số event",
@@ -213,7 +217,7 @@ def generate(
     save_bar(
         [str(x) for x in by_hour["hour"].to_list()],
         by_hour["len"].cast(pl.Float64).to_list(),
-        output_dir / "02_events_by_hour.png",
+        fig_dir / "02_events_by_hour.png",
         title="Phân bố event theo giờ UTC",
         xlabel="Giờ",
         ylabel="Số event",
@@ -223,7 +227,7 @@ def generate(
     save_bar(
         weekday_labels,
         by_weekday["len"].cast(pl.Float64).to_list(),
-        output_dir / "03_events_by_weekday.png",
+        fig_dir / "03_events_by_weekday.png",
         title="Phân bố event theo ngày trong tuần",
         xlabel="Ngày",
         ylabel="Số event",
@@ -240,7 +244,7 @@ def generate(
     save_bar(
         categories["category_code"].to_list()[::-1],
         categories["len"].cast(pl.Float64).to_list()[::-1],
-        output_dir / "04_top_categories.png",
+        fig_dir / "04_top_categories.png",
         title="Top 15 ngành hàng theo số event",
         xlabel="Category",
         ylabel="Số event",
@@ -256,7 +260,7 @@ def generate(
     save_bar(
         brands["brand"].to_list()[::-1],
         brands["len"].cast(pl.Float64).to_list()[::-1],
-        output_dir / "05_top_brands.png",
+        fig_dir / "05_top_brands.png",
         title="Top 15 thương hiệu theo số event",
         xlabel="Brand",
         ylabel="Số event",
@@ -292,7 +296,7 @@ def generate(
     save_bar(
         comparison_labels,
         [float(x) for x in comparison_counts],
-        output_dir / "06_session_count_comparison.png",
+        fig_dir / "06_session_count_comparison.png",
         title="So sánh số lượng session trên Train",
         xlabel="Cách tạo session",
         ylabel="Số session",
@@ -308,7 +312,7 @@ def generate(
     ax.set_ylabel("Thời lượng (giây)")
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
-    fig.savefig(output_dir / "07_session_duration_comparison.png", dpi=160)
+    fig.savefig(fig_dir / "07_session_duration_comparison.png", dpi=160)
     plt.close(fig)
 
     old_summary = session_summary(old_sessions)
@@ -351,7 +355,14 @@ def generate(
     return summary
 
 
-def write_report(summary: dict[str, Any], output_dir: Path, report_path: Path) -> None:
+def write_report(
+    summary: dict[str, Any],
+    output_dir: Path,
+    report_path: Path,
+    fig_dir: Path | None = None,
+) -> None:
+    fig_dir = Path("report/figures") if fig_dir is None else fig_dir
+    fig_rel = Path(os.path.relpath(fig_dir, report_path.parent)).as_posix()
     event_rows = summary["event_distribution"]
     funnel_rows = summary["funnel"]
     old = summary["session_comparison"]["original_user_session"]
@@ -379,7 +390,7 @@ def write_report(summary: dict[str, Any], output_dir: Path, report_path: Path) -
     lines.extend(
         [
             "",
-            "![Event funnel](01_event_funnel.png)",
+            f"![Event funnel]({fig_rel}/01_event_funnel.png)",
             "",
             "| Chỉ số chuyển đổi theo User | Tỷ lệ |",
             "|---|---:|",
@@ -391,13 +402,13 @@ def write_report(summary: dict[str, Any], output_dir: Path, report_path: Path) -
             "",
             "## Thời gian và ngành hàng",
             "",
-            "![Events by hour](02_events_by_hour.png)",
+            f"![Events by hour]({fig_rel}/02_events_by_hour.png)",
             "",
-            "![Events by weekday](03_events_by_weekday.png)",
+            f"![Events by weekday]({fig_rel}/03_events_by_weekday.png)",
             "",
-            "![Top categories](04_top_categories.png)",
+            f"![Top categories]({fig_rel}/04_top_categories.png)",
             "",
-            "![Top brands](05_top_brands.png)",
+            f"![Top brands]({fig_rel}/05_top_brands.png)",
             "",
             "## So sánh session gốc và session mới",
             "",
@@ -413,9 +424,9 @@ def write_report(summary: dict[str, Any], output_dir: Path, report_path: Path) -
             f"| Duration median (P50, giây) | {old['duration_seconds']['median']:.2f} | {new['duration_seconds']['median']:.2f} |",
             f"| Duration P75 (giây) | {old['duration_seconds']['p75']:.2f} | {new['duration_seconds']['p75']:.2f} |",
             "",
-            "![Session count comparison](06_session_count_comparison.png)",
+            f"![Session count comparison]({fig_rel}/06_session_count_comparison.png)",
             "",
-            "![Session duration comparison](07_session_duration_comparison.png)",
+            f"![Session duration comparison]({fig_rel}/07_session_duration_comparison.png)",
             "",
             "## Kết luận sử dụng cho báo cáo",
             "",
@@ -443,11 +454,14 @@ def main() -> None:
         "--output-dir", type=Path, default=Path("report/step1_3_eda")
     )
     parser.add_argument(
+        "--fig-dir", type=Path, default=Path("report/figures")
+    )
+    parser.add_argument(
         "--report", type=Path, default=Path("report/step1_3_eda/EDA_REPORT.md")
     )
     args = parser.parse_args()
-    summary = generate(args.normalized, args.processed_dir, args.output_dir)
-    write_report(summary, args.output_dir, args.report)
+    summary = generate(args.normalized, args.processed_dir, args.output_dir, fig_dir=args.fig_dir)
+    write_report(summary, args.output_dir, args.report, fig_dir=args.fig_dir)
     print(json.dumps(jsonable(summary), ensure_ascii=False, indent=2))
 
 

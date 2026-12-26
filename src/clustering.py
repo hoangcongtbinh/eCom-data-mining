@@ -495,7 +495,7 @@ def run_clustering_pipeline(
     input_path: str | Path = "data/processed/users_features.parquet",
     output_parquet: str | Path = "data/clustering/user_clusters.parquet",
     output_model: str | Path = "data/clustering/clustering_model.pkl",
-    fig_dir: str | Path = "data/clustering/figures",
+    fig_dir: str | Path = "report/figures",
     n_clusters: int | None = 4,
     random_state: int = 42,
 ) -> dict[str, Any]:
@@ -632,6 +632,7 @@ def main() -> None:
     parser.add_argument("--input", type=str, default="data/processed/users_features.parquet")
     parser.add_argument("--output", type=str, default="data/clustering/user_clusters.parquet")
     parser.add_argument("--model-out", type=str, default="data/clustering/clustering_model.pkl")
+    parser.add_argument("--fig-dir", type=str, default="report/figures")
     parser.add_argument("--k", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -641,6 +642,7 @@ def main() -> None:
         input_path=args.input,
         output_parquet=args.output,
         output_model=args.model_out,
+        fig_dir=args.fig_dir,
         n_clusters=k_val,
         random_state=args.seed,
     )

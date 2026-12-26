@@ -2,7 +2,7 @@
 
 **Người thực hiện:** Nguyễn Công Anh (Thành viên 2 — TV2)  
 **Đầu vào:** `data/processed/users_features.parquet`  
-**Đầu ra:** `data/clustering/user_clusters.parquet`, `data/clustering/clustering_model.pkl`, bộ 6 biểu đồ phân tích tại `data/clustering/figures/`
+**Đầu ra:** `data/clustering/user_clusters.parquet`, `data/clustering/clustering_model.pkl`, bộ 6 biểu đồ phân tích tại `report/figures/`
 
 ---
 

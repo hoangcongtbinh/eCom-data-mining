@@ -2,7 +2,7 @@
 
 **Người thực hiện:** Nguyễn Công Anh (Thành viên 2 — TV2)  
 **Đầu vào:** `data/recs/candidates_val_test.parquet`, `data/processed/users_features.parquet`, `data/clustering/user_clusters.parquet`, `data/processed/products_meta.parquet`, `data/processed/interactions_split.parquet`  
-**Đầu ra:** `data/recs/recs_lgbm.parquet`, cập nhật duy nhất `model_name == 'lightgbm'` trong `data/recs/recs_output.parquet`, `data/recs/lgbm_reranker.pkl`, bộ biểu đồ tại `data/recs/figures/`
+**Đầu ra:** `data/recs/recs_lgbm.parquet`, cập nhật duy nhất `model_name == 'lightgbm'` trong `data/recs/recs_output.parquet`, `data/recs/lgbm_reranker.pkl`, bộ biểu đồ tại `report/figures/`
 
 ---
 
@@ -79,7 +79,7 @@ Trên môi trường cục bộ chưa có 4 file `.parquet` 80k thật, pipeline
 
 ## 5. Giải thích Mô hình (Feature Importance & Explainable Recommendations)
 
-1. **Nhóm đặc trưng quan trọng nhất:** Kết quả trích xuất Feature Importance (`data/recs/figures/01_lgbm_feature_importance.png`) cho thấy các đặc trưng đóng góp lớn nhất gồm:
+1. **Nhóm đặc trưng quan trọng nhất:** Kết quả trích xuất Feature Importance (`report/figures/01_lgbm_feature_importance.png`) cho thấy các đặc trưng đóng góp lớn nhất gồm:
    - Ái lực lịch sử và tương tác trước đó (`user_item_prev_score`, `user_cat_affinity`, `user_brand_affinity`),
    - Tín hiệu Tầng 1 và tương quan trong Top-50 (`als_score`, `hybrid_score`, `score_gap_from_top1`, `cf_als_ratio`),
    - Tín hiệu phân cụm và độ lệch giá (`distance_to_center`, `price_diff_from_cluster_mean`, `price_to_user_monetary_ratio`).

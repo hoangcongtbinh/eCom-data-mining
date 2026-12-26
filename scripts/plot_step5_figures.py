@@ -23,7 +23,7 @@ plt.rcParams["font.enable_last_resort"] = False
 plt.rcParams["axes.unicode_minus"] = False
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-FIG_DIR = BASE_DIR / "report" / "task3_Hoang" / "figures"
+FIG_DIR = BASE_DIR / "report" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 
