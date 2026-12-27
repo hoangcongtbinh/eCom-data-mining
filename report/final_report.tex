@@ -42,7 +42,7 @@
 \maketitle
 
 \begin{abstract}
-Báo cáo này trình bày thiết kế, quá trình triển khai và kết quả thực nghiệm của hệ thống khai phá hành vi mua sắm và khuyến nghị lai (Hybrid Recommender System) dựa trên phân cụm khách hàng, sử dụng bộ dữ liệu REES46 eCommerce Behavior (\texttt{2019-Oct.csv}, 42.45 triệu sự kiện, 5.67~GB). Toàn bộ pipeline từ làm sạch dữ liệu, tái định nghĩa phiên ($>30$ phút), chia tập theo \textbf{Global Time Split 17/7/7 ngày không cắt ngang phiên} (\texttt{01--17/10} Train / \texttt{18--24/10} Val / \texttt{25--31/10} Test), phân cụm khách hàng K-Means ($K=4$, tách riêng nhóm \texttt{zero\_history}), khai phá luật kết hợp FP-Growth và chuỗi chuyển tiếp tuần tự theo cụm (0\% \textit{self-loop}), đến hệ khuyến nghị 2 tầng (Item-CF với Shrinkage Cosine $\lambda=15$, ALS Fold-in, Hybrid Rule Boost trên 100\% catalog Train 55,070 sản phẩm, và LightGBM Reranker 36 đặc trưng) đều được chuẩn hóa qua hợp đồng dữ liệu \texttt{DATA\_CONTRACT.md}. Trên tập Test gồm 27,069 người dùng (14,792 \textit{Warm Users} và 12,277 \textit{Zero-history}), \texttt{lightgbm} đứng vị trí số 1 trên mọi lát cắt (\texttt{HR@10 = 17.70\%}, \texttt{NDCG@10 = 0.0574} toàn tập; \texttt{17.85\%} trên Warm Users; \texttt{19.09\%} trên Active $>3$, vượt \texttt{popularity} \textbf{+23.8\%}). Ở nhánh mở rộng nghiên cứu trên cùng mốc thời gian sạch rò rỉ, \texttt{EXP3} (\textit{Discovery}, bổ sung Session Co-visitation, Category/Brand và Trend 7 ngày \texttt{11--17/10}) nâng \texttt{HR@10} lên \textbf{19.26\%} toàn tập (\textbf{20.70\%} Warm, \textbf{22.00\%} Active, vượt \texttt{popularity} \textbf{+42.7\%}); trong khi nhánh nghiệp vụ song song \texttt{EXP4} (\textit{Re-engagement}, cho phép nhắc lại sản phẩm đã xem) đạt \textbf{30.37\%} toàn tập (\textbf{41.04\%} Warm, \textbf{45.17\%} Active). Toàn bộ kết quả được kiểm định tự động và trực quan hóa trên ứng dụng Streamlit Backtesting Dashboard 4 Tab.
+Báo cáo này trình bày thiết kế, quá trình triển khai và kết quả thực nghiệm của hệ thống khai phá hành vi mua sắm và khuyến nghị lai (Hybrid Recommender System) dựa trên phân cụm khách hàng, sử dụng bộ dữ liệu REES46 eCommerce Behavior (\texttt{2019-Oct.csv}, 42.45 triệu sự kiện, 5.67~GB). Toàn bộ pipeline từ làm sạch dữ liệu, tái định nghĩa phiên ($>30$ phút), chia tập theo \textbf{Global Time Split 17/7/7 ngày không cắt ngang phiên} (\texttt{01--17/10} Train / \texttt{18--24/10} Val / \texttt{25--31/10} Test), phân cụm khách hàng K-Means ($K=4$, tách riêng nhóm \texttt{zero\_history}), khai phá luật kết hợp FP-Growth và chuỗi chuyển tiếp tuần tự theo cụm (0\% \textit{self-loop}), đến hệ khuyến nghị 2 tầng (Item-CF với Shrinkage Cosine $\lambda=15$, ALS Fold-in, Hybrid Rule Boost trên 100\% catalog Train 55,070 sản phẩm, và LightGBM Reranker 36 đặc trưng) đều được chuẩn hóa qua hợp đồng dữ liệu \texttt{DATA\_CONTRACT.md}. Trên tập Test gồm 27,069 người dùng (14,792 \textit{Warm Users} và 12,277 \textit{Zero-history}), \texttt{lightgbm} đứng vị trí số 1 trên mọi lát cắt (\texttt{HR@10 = 17.70\%}, \texttt{NDCG@10 = 0.0574} toàn tập; \texttt{17.85\%} trên Warm Users; \texttt{19.09\%} trên Active $>3$, vượt \texttt{popularity} \textbf{+23.8\%}). Ở nhánh mở rộng nghiên cứu trên cùng mốc thời gian sạch rò rỉ, Mở rộng 1 (\textit{Discovery}, bổ sung Session Co-visitation, Category/Brand và Trend 7 ngày \texttt{11--17/10}) nâng \texttt{HR@10} lên \textbf{19.26\%} toàn tập (\textbf{20.70\%} Warm, \textbf{22.00\%} Active, vượt \texttt{popularity} \textbf{+42.7\%}); trong khi nhánh nghiệp vụ song song Mở rộng 2 (\textit{Re-engagement}, cho phép nhắc lại sản phẩm đã xem) đạt \textbf{30.37\%} toàn tập (\textbf{41.04\%} Warm, \textbf{45.17\%} Active). Toàn bộ kết quả được kiểm định tự động và trực quan hóa trên ứng dụng Streamlit Backtesting Dashboard 4 Tab.
 \end{abstract}
 
 \tableofcontents
@@ -57,7 +57,7 @@ Trong thương mại điện tử đa ngành hàng, hành vi người dùng phâ
     \item \textbf{EDA trực quan (Hoàng Công -- Leader):} Phân tích phễu chuyển đổi, phân bố giờ/ngày, top ngành hàng/thương hiệu và so sánh session gốc với session tái định nghĩa trên tập Train.
     \item \textbf{Step 4 (Công Anh -- TV2):} Phân cụm khách hàng RFM mở rộng bằng K-Means ($K=4$, fit trên Train \texttt{01--17/10}), tách nhãn riêng \texttt{cluster\_id = -1} cho nhóm \texttt{zero\_history} ở Val/Test.
     \item \textbf{Step 5 (Huy Hoàng -- TV3):} Khai phá luật kết hợp FP-Growth và ma trận chuyển tiếp tuần tự $A \rightarrow B$ (loại hoàn toàn \textit{self-loop}) theo từng cụm; đóng gói \texttt{src/rule\_scorer.py} kiểm tra đầy đủ vế trái (\texttt{issubset}) và đánh giá Ablation Study.
-    \item \textbf{Step 6 (Minh Huy -- TV4, Công Anh -- TV2, Hoàng Công -- Leader):} Truy xuất ứng viên Tầng 1 trên 100\% catalog Train (Item-CF có Shrinkage Cosine $\lambda=15$, ALS Fold-in, Hybrid Rule Boost), xếp hạng lại Tầng 2 bằng LightGBM Reranker 36 đặc trưng, mở rộng thực nghiệm \texttt{EXP3}/\texttt{EXP4}, đánh giá chuẩn (\texttt{src/evaluate.py}) và phân tích lỗi/cold-start (\texttt{src/error\_analysis.py}).
+    \item \textbf{Step 6 (Minh Huy -- TV4, Công Anh -- TV2, Hoàng Công -- Leader):} Truy xuất ứng viên Tầng 1 trên 100\% catalog Train (Item-CF có Shrinkage Cosine $\lambda=15$, ALS Fold-in, Hybrid Rule Boost), xếp hạng lại Tầng 2 bằng LightGBM Reranker 36 đặc trưng, thực hiện Mở rộng 1 và Mở rộng 2, đánh giá chuẩn (\texttt{src/evaluate.py}) và phân tích lỗi/cold-start (\texttt{src/error\_analysis.py}).
     \item \textbf{Step 7 (Hoàng Công -- Leader):} Ứng dụng tương tác Streamlit Backtesting Dashboard gồm 4 Tab.
 \end{enumerate}
 
@@ -78,7 +78,7 @@ Trong thương mại điện tử đa ngành hàng, hành vi người dùng phâ
     \node[box=orange, below=1.05cm of s5] (s6a) {\textbf{Step 6 Tầng 1 (TV4)}\\ Item-CF (Shrinkage $\lambda{=}15$)\\ + ALS Fold-in + Rule Boost\\ (Top-50 / 55,070 items)};
     \node[box=green, left=of s6a] (s6b) {\textbf{Step 6 Tầng 2 (TV2)}\\ LightGBM Reranker\\ 36 features (5-fold Val)\\ $\rightarrow$ Top-20 Test};
     \node[box=blue, left=of s6b] (s7) {\textbf{Step 6--7 (Leader)}\\ Evaluate (5 nhóm user)\\ + Error Analysis\\ + Streamlit 4 Tabs};
-    \node[expbox, left=of s7] (exp) {\textbf{Mở rộng Nghiên cứu}\\ \texttt{EXP3} (Co-visit + Trend 7d)\\ \texttt{EXP4} (Re-engagement)};
+    \node[expbox, left=of s7] (exp) {\textbf{Mở rộng Nghiên cứu}\\ Mở rộng 1 (Co-visit + Trend 7d)\\ Mở rộng 2 (Re-engagement)};
 
     \draw[arr] (raw) -- (s13);
     \draw[arr] (s13) -- (s4);
@@ -316,16 +316,16 @@ Bảng~\ref{tab:benchmark} báo cáo kết quả đánh giá trên toàn bộ \t
     \item Khi chấm riêng trên lát cắt \textit{Warm-item} (đáp án thuộc \textit{Frequent Item} $\ge 10$, 13,265 warm users), \texttt{lightgbm} đạt \textbf{\texttt{HR@10 = 19.77\%}}, \textbf{\texttt{NDCG@10 = 0.0572}} (vs \texttt{popularity} 17.47\% / 0.0526).
 \end{itemize}
 
-\subsection{Mở rộng Nghiên cứu: \texttt{EXP3} (\textit{Discovery}) \& \texttt{EXP4} (\textit{Re-engagement})}
+\subsection{Mở rộng Nghiên cứu: Mở rộng 1 (\textit{Discovery}) \& Mở rộng 2 (\textit{Re-engagement})}
 Để kiểm tra trần tiềm năng của hệ khuyến nghị trên dữ liệu \texttt{17/7/7} hoàn toàn sạch rò rỉ (\texttt{scripts/run\_exp3\_exp4\_global\_split.py}), nhóm thực hiện hai nhánh mở rộng song song:
 \begin{enumerate}
-    \item \textbf{\texttt{EXP3} (Cùng luật \textit{Discovery}, \texttt{exclude\_seen=True}):} Mở rộng pool Tầng 1 thêm đồ thị \textit{Session Co-visitation} (52,268 nút, không \textit{self-loop}), top bán chạy theo \texttt{(category, brand)}/\texttt{category}/\texttt{brand} và đặc trưng \textbf{Trend 7 ngày cuối Train (\texttt{11--17/10})} -- nay hoàn toàn hợp lệ về mặt thời gian.
-    \item \textbf{\texttt{EXP4} (Nhánh nghiệp vụ \textit{Re-engagement}, \texttt{allow\_seen=True}):} Tách riêng thành bài toán ``Xem lại sản phẩm bạn vừa quan tâm'', bổ sung tối đa 40 món user đã tương tác gần nhất ở \texttt{01--24/10} kèm 5 đặc trưng độ gần (\texttt{seen\_recency\_rank}, \texttt{seen\_hrs\_ago\_log}, \texttt{seen\_score\_log}, \dots).
+    \item \textbf{Mở rộng 1 (Cùng luật \textit{Discovery}, \texttt{exclude\_seen=True}):} Mở rộng pool Tầng 1 thêm đồ thị \textit{Session Co-visitation} (52,268 nút, không \textit{self-loop}), top bán chạy theo \texttt{(category, brand)}/\texttt{category}/\texttt{brand} và đặc trưng \textbf{Trend 7 ngày cuối Train (\texttt{11--17/10})} -- nay hoàn toàn hợp lệ về mặt thời gian.
+    \item \textbf{Mở rộng 2 (Nhánh nghiệp vụ \textit{Re-engagement}, \texttt{allow\_seen=True}):} Tách riêng thành bài toán ``Xem lại sản phẩm bạn vừa quan tâm'', bổ sung tối đa 40 món user đã tương tác gần nhất ở \texttt{01--24/10} kèm 5 đặc trưng độ gần (\texttt{seen\_recency\_rank}, \texttt{seen\_hrs\_ago\_log}, \texttt{seen\_score\_log}, \dots).
 \end{enumerate}
 
 \begin{table}[H]
 \centering
-\caption{Kết quả nhánh Mở rộng \texttt{EXP3} (\textit{Discovery}) và \texttt{EXP4} (\textit{Re-engagement}) trên \texttt{17/7/7}}
+\caption{Kết quả Mở rộng 1 (\textit{Discovery}) và Mở rộng 2 (\textit{Re-engagement}) trên \texttt{17/7/7}}
 \label{tab:exp34}
 \begin{tabular}{llrrrrrr}
 \toprule
@@ -334,17 +334,17 @@ Bảng~\ref{tab:benchmark} báo cáo kết quả đánh giá trên toàn bộ \t
 \textbf{Bài toán} & \textbf{Phiên bản} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{HR@10} & \textbf{NDCG@10} & \textbf{HR@10} & \textbf{NDCG@10} \\
 \midrule
 \textit{Discovery} & \texttt{lightgbm} Top-50 (\texttt{src/}) & 17.70\% & 0.0574 & 17.85\% & 0.0493 & 19.09\% & 0.0505 \\
-\textit{Discovery} & \textbf{\texttt{EXP3} (+Co-visit \& Trend 7d)} & \textbf{19.26\%} & \textbf{0.0632} & \textbf{20.70\%} & \textbf{0.0598} & \textbf{22.00\%} & \textbf{0.0611} \\
+\textit{Discovery} & \textbf{Mở rộng 1 (+Co-visit \& Trend 7d)} & \textbf{19.26\%} & \textbf{0.0632} & \textbf{20.70\%} & \textbf{0.0598} & \textbf{22.00\%} & \textbf{0.0611} \\
 \midrule
-\textit{Re-engage} & \textbf{\texttt{EXP4} (cho phép món cũ)} & \textbf{30.37\%} & \textbf{0.1285} & \textbf{41.04\%} & \textbf{0.1794} & \textbf{45.17\%} & \textbf{0.1906} \\
+\textit{Re-engage} & \textbf{Mở rộng 2 (cho phép món cũ)} & \textbf{30.37\%} & \textbf{0.1285} & \textbf{41.04\%} & \textbf{0.1794} & \textbf{45.17\%} & \textbf{0.1906} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Hai phát hiện khoa học nổi bật từ \texttt{EXP3}/\texttt{EXP4} trên \texttt{17/7/7}:}
+\textbf{Hai phát hiện khoa học nổi bật từ Mở rộng 1 \& 2 trên \texttt{17/7/7}:}
 \begin{itemize}
-    \item Trong \texttt{EXP3}, hai đặc trưng quan trọng nhất theo \textit{gain} là \texttt{retrieval\_rank} (25,651) và \texttt{hybrid\_score} (9,495), kế tiếp là \texttt{item\_pop\_log} (9,325), \texttt{item\_trend7\_log} (8,352) và \texttt{covisit\_norm} (7,297). Điều này khẳng định trong bài toán dự đoán dài hạn 7 ngày không cắt phiên, tầng \textbf{ALS + Item-CF + Luật cụm} đóng vai trò động lực chính, đưa \texttt{EXP3} vượt \texttt{popularity} \textbf{+32.1\%} trên Warm Users và \textbf{+42.7\%} trên Active Users (với 0 Unseen và chỉ 2.32\% Rare).
-    \item Trong \texttt{EXP4}, thống kê tập Test cho thấy \textbf{37.8\% Warm Users} (5,589/14,792) quay lại ít nhất 1 sản phẩm từng xem trong 7 ngày tiếp theo. Mô hình tự động cân bằng \textbf{53.0\% nhắc lại + 47.0\% khám phá mới} ở Top-10 Warm Users để đạt \textbf{HR@10 = 41.04\%} (Active: \textbf{45.17\%}, ALL: \textbf{30.37\%}), trong đó các đặc trưng dẫn đầu là \texttt{seen\_recency\_rank} (117,814), \texttt{item\_trend7\_log} (32,195) và \texttt{seen\_hrs\_ago\_log} (22,790).
+    \item Trong Mở rộng 1, hai đặc trưng quan trọng nhất theo \textit{gain} là \texttt{retrieval\_rank} (25,651) và \texttt{hybrid\_score} (9,495), kế tiếp là \texttt{item\_pop\_log} (9,325), \texttt{item\_trend7\_log} (8,352) và \texttt{covisit\_norm} (7,297). Điều này khẳng định trong bài toán dự đoán dài hạn 7 ngày không cắt phiên, tầng \textbf{ALS + Item-CF + Luật cụm} đóng vai trò động lực chính, đưa Mở rộng 1 vượt \texttt{popularity} \textbf{+32.1\%} trên Warm Users và \textbf{+42.7\%} trên Active Users (với 0 Unseen và chỉ 2.32\% Rare).
+    \item Trong Mở rộng 2, thống kê tập Test cho thấy \textbf{37.8\% Warm Users} (5,589/14,792) quay lại ít nhất 1 sản phẩm từng xem trong 7 ngày tiếp theo. Mô hình tự động cân bằng \textbf{53.0\% nhắc lại + 47.0\% khám phá mới} ở Top-10 Warm Users để đạt \textbf{HR@10 = 41.04\%} (Active: \textbf{45.17\%}, ALL: \textbf{30.37\%}), trong đó các đặc trưng dẫn đầu là \texttt{seen\_recency\_rank} (117,814), \texttt{item\_trend7\_log} (32,195) và \texttt{seen\_hrs\_ago\_log} (22,790).
 \end{itemize}
 
 \section{Phân tích Lỗi \& Cold-Start (\texttt{src/error\_analysis.py})}
@@ -396,7 +396,7 @@ Theo \texttt{docs/project\_plan.md}, khối lượng công việc của 5 thành
 \toprule
 \textbf{Thành viên} & \textbf{Tỷ trọng} & \textbf{Sản phẩm bàn giao chính} \\
 \midrule
-Hoàng Công (Leader) & 20\% & Repo, \texttt{DATA\_CONTRACT.md}, \texttt{verify\_schema.py}, EDA Step 1--3, \texttt{evaluate.py}, \texttt{error\_analysis.py}, nghiên cứu mở rộng \texttt{EXP3} (\textit{Discovery}) \& \texttt{EXP4} (\textit{Re-engagement}), Streamlit App 4 Tab, báo cáo \LaTeX{} \& slide bảo vệ \\
+Hoàng Công (Leader) & 20\% & Repo, \texttt{DATA\_CONTRACT.md}, \texttt{verify\_schema.py}, EDA Step 1--3, \texttt{evaluate.py}, \texttt{error\_analysis.py}, nghiên cứu Mở rộng 1 (\textit{Discovery}) \& Mở rộng 2 (\textit{Re-engagement}), Streamlit App 4 Tab, báo cáo \LaTeX{} \& slide bảo vệ \\
 Hải Anh (TV1) & 20\% & \texttt{normalize\_raw.py}, \texttt{build\_step1\_3.py} (17/7/7), 4 bảng \texttt{data/processed/*.parquet}, \texttt{verify\_step1\_3.py}, \texttt{qa\_downstream.py}, \texttt{repro\_check.py} \\
 Công Anh (TV2) & 20\% & \texttt{src/clustering.py}, \texttt{user\_clusters.parquet}, \texttt{src/reranker\_lgbm.py}, \texttt{recs\_lgbm.parquet} \\
 Huy Hoàng (TV3) & 20\% & \texttt{src/mine\_rules.py}, \texttt{rules\_by\_cluster.parquet}, \texttt{seq\_patterns\_by\_cluster.parquet}, \texttt{src/rule\_scorer.py}, Step 5 Ablation \\

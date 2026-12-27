@@ -12,8 +12,8 @@
   - **Output (`recs_output.parquet`):** Danh sách có thứ hạng **Top-20 `product_id`** kèm `final_score` và `explanation` dự đoán user sẽ tương tác trong tuần cuối **`25–31/10`**.
   - **Ground Truth (`target_future`):** Tập hợp toàn bộ `product_id` user thực sự phát sinh `view`, `cart`, hoặc `purchase` trong **`25–31/10`** (chấm nhị phân `is_hit` cho `Precision@K`, `Recall@K`, `NDCG@K`, `HitRate@K` tại `K = 5, 10, 20`).
 - **Tách rạch ròi 2 nhánh nghiệp vụ (không trộn luật chơi):**
-  1. **Discovery (`exclude_seen = True` — Pipeline chính `src/` & `EXP3`):** Cấm gợi ý lại sản phẩm user đã xem → đo năng lực gợi ý khám phá **sản phẩm mới**.
-  2. **Re-engagement (`allow_seen = True` — `EXP4`):** Cho phép nhắc lại món user vừa quan tâm kết hợp sản phẩm mới → giống mục *"Xem lại sản phẩm bạn vừa quan tâm"*.
+  1. **Discovery (`exclude_seen = True` — Pipeline chính `src/` & Mở rộng 1):** Cấm gợi ý lại sản phẩm user đã xem → đo năng lực gợi ý khám phá **sản phẩm mới**.
+  2. **Re-engagement (`allow_seen = True` — Mở rộng 2):** Cho phép nhắc lại món user vừa quan tâm kết hợp sản phẩm mới → giống mục *"Xem lại sản phẩm bạn vừa quan tâm"*.
 
 ---
 
@@ -61,7 +61,7 @@ flowchart LR
     S13 & S4 & S5 --> S6A["Step 6 Tầng 1 (TV4)<br/>Item-CF (Shrinkage λ=15)<br/>+ ALS Fold-in + Rule Boost<br/>(Top-50 / 55,070 items)"]
     S6A & S13 & S4 --> S6B["Step 6 Tầng 2 (TV2)<br/>LightGBM Reranker<br/>(36 features → Top-20)"]
     S6B --> S7["Step 6 Eval & Step 7 (Leader)<br/>Evaluate + Error Analysis<br/>+ Streamlit 4 Tabs"]
-    S6A --> EXP["Mở rộng nghiên cứu<br/>EXP3 (Discovery) & EXP4 (Re-engage)"]
+    S6A --> EXP["Mở rộng nghiên cứu<br/>Mở rộng 1 (Discovery) & Mở rộng 2 (Re-engage)"]
 ```
 
 ### Chi tiết thuật toán & tham số thực tế từng bước
@@ -73,7 +73,7 @@ flowchart LR
 | **Step 5** | `src/mine_rules.py` & `src/rule_scorer.py` *(Huy Hoàng)* | **FP-Growth** (mức `category` & Top-300 `item` theo cụm) + **Next-Item Transition Matrix (`A → B`, `src != tgt`, `count >= 5`)**. `RuleScorer` kiểm tra đủ vế trái `ant_set.issubset(observed_set)` và cộng `max(0, lift - 1) + transition_prob` | **`1,261`** luật FP-Growth (`12` category, `1,249` item), **`2,927`** chuỗi chuyển tiếp (**`0` self-loop**). Kích hoạt `260,890 / 2,841,550` ứng viên. Ablation Test: **`+6.35% NDCG@10`** |
 | **Step 6 Tầng 1** | `src/cf_als_retrieval.py` *(Minh Huy)* | **Phương án 3:** Train trên **100% Train catalog (`55,070` items, `>= 1`)**.<br>• **Item-CF Shrinkage Cosine:** $\text{sim}(i,j) = \frac{n_{ij}}{n_{ij}+15}\cdot\text{cosine}(i,j)$ chặn ảo giác Rare.<br>• **ALS Fold-in:** `implicit` ALS (`factors=64, reg=0.05, iter=15, recalculate_user=True`).<br>• **Hybrid:** `0.55*ALS + 0.30*CF + 0.15*Rule` (min-max per user) + Popularity fallback cho `zero_history` | `candidates_val_test.parquet`: `2,841,550` dòng (Top-50 × `56,831` val+test users); giữ nguyên benchmark độc lập toàn catalog cho `popularity`, `item_cf`, `als`, `hybrid` |
 | **Step 6 Tầng 2** | `src/reranker_lgbm.py` *(Công Anh)* | **5-fold `GroupKFold` trên `val`** kết hợp **`0.6 * LGBMRanker (lambdarank)` + `0.4 * LGBMClassifier (binary, balanced)`** trên **36 đặc trưng** (điểm Tầng 1, RFM, cụm, giá, độ gắn kết ngành hàng/hãng), blend `final_score = α * lgbm_norm + (1-α) * stage1_norm` (chọn `α` trên OOF `val`) | `recs_output.parquet`: `2,706,900` dòng (5 models × `27,069` test users × Top-20); `23,515` giải thích `"Luật cụm"` |
-| **Mở rộng `EXP3` & `EXP4`** | `scripts/run_exp3_exp4_global_split.py` | • **`EXP3` (Discovery, 31 features):** Stage-1 Top-50 + đồ thị **Session Co-visitation** (`52,268` nút, `a != b`, `window=5`, thưởng `1.5×` phiên mua) + Top `(cat, brand)/cat/brand` + **Trend 7 ngày cuối (`11–17/10`, sạch leakage 100%)**.<br>• **`EXP4` (Re-engagement, 36 features):** `EXP3` + tối đa 40 món user đã xem + 5 đặc trưng recency/score | 3-fold `GroupKFold LGBMRanker` trên `val`, đánh giá trên `test` (`27,069` users) |
+| **Mở rộng 1 & 2** | `scripts/run_exp3_exp4_global_split.py` | • **Mở rộng 1 (Discovery, 31 features):** Stage-1 Top-50 + đồ thị **Session Co-visitation** (`52,268` nút, `a != b`, `window=5`, thưởng `1.5×` phiên mua) + Top `(cat, brand)/cat/brand` + **Trend 7 ngày cuối (`11–17/10`, sạch leakage 100%)**.<br>• **Mở rộng 2 (Re-engagement, 36 features):** Mở rộng 1 + tối đa 40 món user đã xem + 5 đặc trưng recency/score | 3-fold `GroupKFold LGBMRanker` trên `val`, đánh giá trên `test` (`27,069` users) |
 
 ---
 
@@ -92,15 +92,15 @@ flowchart LR
 - **Lát cắt Warm-item (`Frequent >=10`, 13,265 warm users):** `lightgbm` đạt **`HR@10 = 19.77%`**, `NDCG@10 = 0.0572` (vs `popularity` `17.47%` / `0.0526`).
 - **Kiểm định chống hoang tưởng nhóm Rare:** **`0` Unseen Item** được gợi ý; trên Top-10 Warm Users, `lightgbm` chỉ gợi ý **`1.74%` Rare** (`98.26%` Frequent), nhóm Power (`>30` events) đạt `18.85%` (vượt `popularity` `13.56%` tới **`+39.0%`**).
 
-### 4.2. Bảng 2 — Mở rộng Nghiên cứu (`EXP3` Discovery & `EXP4` Re-engagement)
+### 4.2. Bảng 2 — Mở rộng Nghiên cứu (Mở rộng 1 Discovery & Mở rộng 2 Re-engagement)
 
 | Nhánh bài toán | Phiên bản | **ALL (`27,069`)**<br>`HR@10` / `NDCG@10` / `HR@20` | **Warm (`14,792`)**<br>`HR@10` / `NDCG@10` / `HR@20` | **Active `>3` (`11,320`)**<br>`HR@10` / `NDCG@10` / `HR@20` |
 | :--- | :--- | :---: | :---: | :---: |
 | **Discovery** *(cấm món cũ)* | `lightgbm` Top-50 (`src/`) | `17.70%` / `0.0574` / `23.14%` | `17.85%` / `0.0493` / — | `19.09%` / `0.0505` / — |
-| **Discovery** *(cấm món cũ)* | **`EXP3`** *(+ Co-visit + Cat/Br + Trend 7d)* | **`19.26%`** / **`0.0632`** / **`25.02%`** | **`20.70%`** / **`0.0598`** / **`26.66%`** | **`22.00%`** / **`0.0611`** / **`28.26%`** |
-| **Re-engagement** *(cho phép món cũ)* | **`EXP4`** *(`EXP3` + món đã xem)* | **`30.37%`** / **`0.1285`** / **`35.82%`** | **`41.04%`** / **`0.1794`** / **`46.48%`** | **`45.17%`** / **`0.1906`** / **`50.87%`** |
+| **Discovery** *(cấm món cũ)* | **Mở rộng 1** *(+ Co-visit + Cat/Br + Trend 7d)* | **`19.26%`** / **`0.0632`** / **`25.02%`** | **`20.70%`** / **`0.0598`** / **`26.66%`** | **`22.00%`** / **`0.0611`** / **`28.26%`** |
+| **Re-engagement** *(cho phép món cũ)* | **Mở rộng 2** *(Mở rộng 1 + món đã xem)* | **`30.37%`** / **`0.1285`** / **`35.82%`** | **`41.04%`** / **`0.1794`** / **`46.48%`** | **`45.17%`** / **`0.1906`** / **`50.87%`** |
 
-- **Điểm sáng khoa học của `EXP3`:** Khi bỏ cắt ngang phiên, **#1 & #2 feature importance** là `retrieval_rank` (`25,651`) và `hybrid_score` (`9,495`) — chứng minh tầng **ALS + Item-CF + Luật cụm** là động lực chính cho dự đoán dài hạn 7 ngày, vượt `popularity` **`+32.1%` (Warm)** và **`+42.7%` (Active)**.
+- **Điểm sáng khoa học của Mở rộng 1:** Khi bỏ cắt ngang phiên, **#1 & #2 feature importance** là `retrieval_rank` (`25,651`) và `hybrid_score` (`9,495`) — chứng minh tầng **ALS + Item-CF + Luật cụm** là động lực chính cho dự đoán dài hạn 7 ngày, vượt `popularity` **`+32.1%` (Warm)** và **`+42.7%` (Active)**.
 
 ---
 
@@ -112,7 +112,7 @@ flowchart LR
 
 2. **Tại sao `zero_history` chiếm tới `45.4%` Test và điểm `ALL HR@10` (`17.70%` / `19.26%`) nhìn không quá cao?**
    - Đây là đặc trưng thực tế của bài toán dự đoán tuần mới trên sàn thương mại điện tử: `45.4%` người dùng xuất hiện ở tuần `25–31/10` là **khách mới tinh** (chưa từng có tương tác trước `25/10`, chỉ dùng được Popularity fallback `17.52%`), `13.2%` cặp đáp án là **Unseen Item** (chưa từng xuất hiện ở Train), và luật `Discovery` cấm gợi ý lại món đã xem.
-   - Khi tách đúng nhóm có lịch sử để đo năng lực cá nhân hóa: **`lightgbm` đạt `19.09%` trên Active `>3` (`+23.8%` so với Popularity)** và **`19.77%` trên Warm-item**; còn **`EXP3` đạt `20.70%` trên Warm (`+32.1%`) và `22.00%` trên Active (`+42.7%`)**.
+   - Khi tách đúng nhóm có lịch sử để đo năng lực cá nhân hóa: **`lightgbm` đạt `19.09%` trên Active `>3` (`+23.8%` so với Popularity)** và **`19.77%` trên Warm-item**; còn **Mở rộng 1 đạt `20.70%` trên Warm (`+32.1%`) và `22.00%` trên Active (`+42.7%`)**.
 
 3. **Tại sao đưa cả `Rare Item` (`>= 1` tương tác, `55,070` món) vào CF/ALS mà không sợ nhiễu/ảo giác, và sao không đưa luôn `Unseen Item`?**
    - **Với `Rare Item` (`21.0%` cặp target Test):** `Item-CF` áp dụng **Shrinkage Cosine** $\frac{n_{ij}}{n_{ij}+15}$ (kéo tụt các cặp chỉ trùng 1–2 user xuống gần 0, chặn hoàn toàn ảo giác `Cosine = 1.0`), còn `ALS` có L2 regularization (`reg=0.05`). Kiểm định thực tế xác nhận `lightgbm` chỉ gợi ý **`1.74%` Rare** ở Top-10 Warm Users (`98.26%` Frequent), và riêng nhóm `5–9 clicks` đạt Precision `1.48%` — hoàn toàn không bị hoang tưởng.
@@ -127,14 +127,14 @@ flowchart LR
    - Ở Tầng 1, `Hybrid` dùng tổ hợp tuyến tính cố định `0.55*ALS + 0.30*CF + 0.15*Rule`, đặt trọng số lớn cho `ALS` (`13.69%`) hơn `Item-CF Shrinkage` (`16.48%`), nên điểm tổng hợp bị kéo nhẹ xuống giữa hai mô hình — nhưng bù lại pool Top-50 ứng viên kết hợp được cả hai nguồn.
    - Sang Tầng 2, `LightGBM Reranker` nhìn trực tiếp các điểm thành phần rời (`item_cf_score`, `als_score`, `rule_boost_score`) cùng 33 đặc trưng RFM/cụm/giá/ngành hàng để tự học trọng số phi tuyến tối ưu trên `val`, nhờ đó nhảy vọt lên **#1 tuyệt đối (`17.85%` Warm / `19.09%` Active)**.
 
-6. **Tại sao `EXP3` (`19.26%`) và `EXP4` (`30.37%` ALL / `41.04%` Warm) phải tách thành 2 bảng, không so thắng–thua trực tiếp?**
-   - Hai bài toán khác luật chơi và phục vụ **2 vị trí khác nhau trên giao diện sàn**: `EXP3` (`exclude_seen = True`) tối ưu mục *"Có thể bạn cũng thích"* (khám phá sản phẩm mới, nơi `retrieval_rank` & `hybrid_score` là 2 đặc trưng quan trọng nhất); `EXP4` (`allow_seen = True`) tối ưu mục *"Xem lại sản phẩm bạn vừa quan tâm"* (tự học tỷ lệ cân bằng **`53%` nhắc lại + `47%` gợi ý mới** trên Warm Users).
+6. **Tại sao Mở rộng 1 (`19.26%`) và Mở rộng 2 (`30.37%` ALL / `41.04%` Warm) phải tách thành 2 bảng, không so thắng–thua trực tiếp?**
+   - Hai bài toán khác luật chơi và phục vụ **2 vị trí khác nhau trên giao diện sàn**: Mở rộng 1 (`exclude_seen = True`) tối ưu mục *"Có thể bạn cũng thích"* (khám phá sản phẩm mới, nơi `retrieval_rank` & `hybrid_score` là 2 đặc trưng quan trọng nhất); Mở rộng 2 (`allow_seen = True`) tối ưu mục *"Xem lại sản phẩm bạn vừa quan tâm"* (tự học tỷ lệ cân bằng **`53%` nhắc lại + `47%` gợi ý mới** trên Warm Users).
 
 ---
 
 ## 6. Phân công Nhóm & Lệnh Kiểm chứng Nhanh
 
-- **Hoàng Công (Leader — 20%):** `DATA_CONTRACT.md`, EDA, `evaluate.py`, `error_analysis.py`, **nghiên cứu mở rộng `EXP3` (Discovery) & `EXP4` (Re-engagement)**, Streamlit `app.py` (4 Tabs), Báo cáo & Slide.
+- **Hoàng Công (Leader — 20%):** `DATA_CONTRACT.md`, EDA, `evaluate.py`, `error_analysis.py`, **nghiên cứu Mở rộng 1 (Discovery) & Mở rộng 2 (Re-engagement)**, Streamlit `app.py` (4 Tabs), Báo cáo & Slide.
 - **Hải Anh (TV1 — 20%):** `normalize_raw.py`, `build_step1_3.py` (`17/7/7`), `verify_step1_3.py`, `qa_downstream.py`, `repro_check.py`.
 - **Công Anh (TV2 — 20%):** `src/clustering.py` (`K=4` + cụm `-1`), `src/reranker_lgbm.py` (36 features).
 - **Huy Hoàng (TV3 — 20%):** `src/mine_rules.py` (0 self-loop), `src/rule_scorer.py` (`issubset`), `eval_step5_ablation.py`.

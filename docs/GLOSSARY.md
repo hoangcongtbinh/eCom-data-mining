@@ -1,6 +1,6 @@
 # Bảng Giải thích Thuật ngữ & Chỉ số (`eCom-data-mining`)
 
-> **Tài liệu tra cứu nhanh** đi kèm [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md), giải thích ngắn gọn và trực quan toàn bộ thuật ngữ về **Dữ liệu**, **Thuật toán (Step 3 → Step 7 + EXP3/EXP4)** và **Chỉ số Đánh giá** dùng trong dự án.
+> **Tài liệu tra cứu nhanh** đi kèm [PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md), giải thích ngắn gọn và trực quan toàn bộ thuật ngữ về **Dữ liệu**, **Thuật toán (Step 3 → Step 7 + Mở rộng 1 & 2)** và **Chỉ số Đánh giá** dùng trong dự án.
 
 ---
 
@@ -72,12 +72,12 @@
 
 ---
 
-## 6. Thuật ngữ Mở rộng Nghiên cứu (`EXP3` & `EXP4`)
+## 6. Thuật ngữ Mở rộng Nghiên cứu (Mở rộng 1 & Mở rộng 2)
 
 | Thuật ngữ | Giải thích ngắn gọn & Vai trò trong dự án |
 | :--- | :--- |
-| **Discovery (`exclude_seen = True`)** | Nhánh bài toán **khám phá sản phẩm mới** (Pipeline chính `src/` & `EXP3`): cấm gợi ý lại món user từng xem, phù hợp mục *"Có thể bạn cũng thích"*. |
-| **Re-engagement (`allow_seen = True`)** | Nhánh bài toán **nhắc lại sản phẩm đang quan tâm + gợi ý mới** (`EXP4`): cho phép đưa tối đa 40 món user vừa xem gần đây vào pool ứng viên kèm điểm độ mới (`recency`), phù hợp mục *"Xem lại sản phẩm bạn vừa xem"*. |
+| **Discovery (`exclude_seen = True`)** | Nhánh bài toán **khám phá sản phẩm mới** (Pipeline chính `src/` & Mở rộng 1): cấm gợi ý lại món user từng xem, phù hợp mục *"Có thể bạn cũng thích"*. |
+| **Re-engagement (`allow_seen = True`)** | Nhánh bài toán **nhắc lại sản phẩm đang quan tâm + gợi ý mới** (Mở rộng 2): cho phép đưa tối đa 40 món user vừa xem gần đây vào pool ứng viên kèm điểm độ mới (`recency`), phù hợp mục *"Xem lại sản phẩm bạn vừa xem"*. |
 | **Session Co-visitation (`window=5`, `a != b`, `1.5×`)** | Đồ thị đồng duyệt trong cùng phiên: nếu trong 1 phiên user xem món `a` rồi trong vòng **5 bước kế tiếp** xem món `b` (`a != b`) thì nối cạnh `(a, b)`; phiên có phát sinh mua hàng được thưởng trọng số `1.5×`. Bắt mạnh ngữ cảnh ngắn hạn trong buổi mua sắm. |
 | **Trend 7 ngày cuối (`11–17/10`)** | Đếm độ phổ biến của sản phẩm chỉ trong **7 ngày sát mốc cắt** (thay vì toàn bộ 17 ngày Train), giúp bắt xu hướng gần nhất mà vẫn sạch 100% không chạm vào tương lai (`>= 18/10`). |
 
