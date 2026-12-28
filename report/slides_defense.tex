@@ -49,14 +49,14 @@
         \column{0.48\textwidth}
         \begin{block}{Chặng 1: Đánh giá đúng \& hiểu khách}
             \scriptsize
-            \textbf{RQ1 -- độ trung thực:} Cắt dữ liệu theo mốc thời gian \texttt{17/7/7} ngày và giữ nguyên phiên mua sắm khắc phục ảo giác đánh giá offline ra sao?\\[0.3em]
+            \textbf{RQ1 -- độ trung thực:} Cắt dữ liệu theo mốc thời gian \texttt{17/7/7} ngày và giữ nguyên phiên mua sắm khắc phục sai lệch khi đánh giá offline ra sao?\\[0.3em]
             \textbf{RQ2 -- phân khúc \& giải thích:} Tách cụm hành vi RFM và khai phá luật riêng từng cụm cải thiện chất lượng gợi ý lẫn khả năng giải thích thế nào?
         \end{block}
         \column{0.48\textwidth}
         \begin{block}{Chặng 2: Cá nhân hóa \& đúng ngữ cảnh}
             \scriptsize
             \textbf{RQ3 -- kiến trúc 2 tầng:} Phối hợp lọc nhanh 55 nghìn sản phẩm với mô hình học máy xử lý bài toán khách mới và sản phẩm ít tương tác ra sao?\\[0.3em]
-            \textbf{RQ4 -- bám sát hành vi thật:} Bổ sung tín hiệu xem chung trong phiên, xu hướng 7 ngày và tách luồng xem lại mở ra trần hiệu năng nào?
+            \textbf{RQ4 -- bám sát hành vi thật:} Bổ sung tín hiệu xem chung trong phiên, xu hướng 7 ngày và tách luồng xem lại cải thiện hiệu năng tối đa đến đâu?
         \end{block}
     \end{columns}
 \end{frame}
@@ -75,7 +75,7 @@
 
         \node[pipebox=orange, below=0.95cm of s5] (s6a) {\textbf{4. Tầng 1: thu thập}\\ Item-CF $\lambda{=}15$\\ + ALS + luật $\rightarrow$ Top-50};
         \node[pipebox=green, left=of s6a] (s6b) {\textbf{5. Tầng 2: xếp hạng}\\ LightGBM 36 đặc trưng\\ ranker + classifier};
-        \node[pipebox=blue, left=of s6b] (s7) {\textbf{6. Kiểm định \& mổ lỗi}\\ Đánh giá 5 lát cắt user\\ + Streamlit dashboard};
+        \node[pipebox=blue, left=of s6b] (s7) {\textbf{6. Kiểm định \& phân tích lỗi}\\ Đánh giá 5 lát cắt user\\ + Streamlit dashboard};
         \node[expbox, left=of s7] (exp) {\textbf{7. Mở rộng}\\ Mở rộng 1: ý định phiên + trend\\ Mở rộng 2: nhắc lại món cũ};
 
         \draw[pipearr] (raw) -- (s13);
@@ -101,7 +101,7 @@
         \setlength{\itemsep}{2.5pt}
         \item \textbf{Nền móng không nhìn trước tương lai:} Bước 1 chuẩn hóa 10 bảng dữ liệu theo khóa \texttt{(user\_id, split)}, đảm bảo không rò rỉ thời gian và không cắt đôi phiên đang mua.
         \item \textbf{Từ hiểu đám đông đến hiểu cá nhân:} Bước 2--5 biến cụm khách hàng và luật mua kèm thành chiến lược gợi ý lẫn đặc trưng đầu vào cho mô hình học máy 2 tầng.
-        \item \textbf{Từ phân tích lỗi đến đột phá:} Bước 6 mổ xẻ điểm yếu của hệ cơ sở, làm bàn đạp cho hai nhánh Mở rộng 1 và Mở rộng 2 ở bước 7.
+        \item \textbf{Từ phân tích lỗi đến đột phá:} Bước 6 phân tích điểm yếu của hệ cơ sở, làm bàn đạp cho hai nhánh Mở rộng 1 và Mở rộng 2 ở bước 7.
     \end{itemize}
 \end{frame}
 
@@ -123,8 +123,8 @@
         \textbf{K-Means} ($K{=}4$) & Phân khúc & Gom cụm 10 biến RFM chuẩn hóa; tách khách mới ($-1$) & Rõ chiến lược; chưa tự gợi ý SP \\
         \textbf{FP-Growth} & Luật mua kèm & Tìm tập SP/ngành hay đồng xuất hiện trong giỏ & Dễ giải thích (C1 +25.3\%); phủ $\sim$9.2\% \\
         \textbf{Chuỗi $A{\rightarrow}B$} & Luật tuần tự & Thống kê chuyển tiếp có thứ tự trong phiên (bỏ tự lặp) & Bắt chiều trước $\rightarrow$ sau; nhạy cặp hiếm \\
-        \textbf{Item-CF} ($\lambda{=}15$) & Lọc tầng 1 & Cosine shrinkage nén cặp ít lượt xem chung & Tốt ở khách quen (16.48\%); sót gu ngầm \\
-        \textbf{ALS} (fold-in) & Lọc tầng 1 & Phân rã ma trận 64 chiều; suy user mới không train lại & Phủ chéo tốt; đứng riêng kém CF \\
+        \textbf{Item-CF} ($\lambda{=}15$) & Lọc tầng 1 & Cosine có hệ số làm mịn (shrinkage), giảm điểm cặp ít xem chung & Tốt ở khách quen (16.48\%); sót gu ngầm \\
+        \textbf{ALS} (fold-in) & Lọc tầng 1 & Tách ma trận (Matrix Factorization) 64 chiều; dự đoán cho user mới không cần huấn luyện lại & Phủ chéo tốt; đứng riêng kém CF \\
         \textbf{Co-visitation} & Mở rộng 1 & Đồ thị đồng xem \texttt{window=5}, thưởng phiên có mua & Bắt cặp hay so sánh chung phiên \\
         \textbf{LightGBM} & Xếp hạng tầng 2 & Pha $0.6{\cdot}\text{Ranker} + 0.4{\cdot}\text{Classifier}$ (Top-50, 36 biến) & Học phi tuyến theo cụm/giá; cần tầng 1 \\
         \bottomrule
@@ -190,8 +190,8 @@
         \toprule
         \textbf{Làm sạch full $\rightarrow$ mẫu 80k u (1.12M dòng)} & \textbf{Quy mô} & \textbf{Thách thức trên test (27,069 u)} & \textbf{Tỷ lệ} \\
         \midrule
-        Full: sau lọc giá $\le 0$ \& 423 bot & 42.30M / 3.02M u & Khách quen / khách mới tinh & 54.6\% / 45.4\% \\
-        Mẫu 80k: loại phiên vắt mốc (0\% cắt đôi) & 6 / 206,007 phiên & Tương tác vào món mới lên kệ & 13.2\% \\
+        Full: sau lọc giá $\le 0$ \& 423 bot & 42.30M / 3.02M u & Khách quen / khách mới (chưa có lịch sử) & 54.6\% / 45.4\% \\
+        Mẫu 80k: loại phiên cắt ngang mốc (0\% cắt đôi) & 6 / 206,007 phiên & Tương tác vào món mới lên kệ & 13.2\% \\
         \bottomrule
     \end{tabular}%
     }
@@ -212,7 +212,7 @@
         \scriptsize \textbf{Mẫu 80k:} 1,078,060 view $\cdot$ 24,580 cart $\cdot$ 19,539 purchase
         \vspace{0.25em}
         \begin{flushleft}
-        \scriptsize \textbf{Phát hiện 1 -- tín hiệu cực thưa:} Hơn 96\% dữ liệu chỉ là lượt xem ngầm định; hành vi chốt đơn rất hiếm và phân hóa mạnh $\rightarrow$ không thể dùng chung một công thức, bắt buộc phải phân khúc khách hàng.
+        \scriptsize \textbf{Phát hiện 1 -- tín hiệu cực thưa:} Hơn 96\% dữ liệu chỉ là lượt xem (phản hồi ngầm); hành vi chốt đơn rất hiếm và phân hóa mạnh $\rightarrow$ không thể dùng chung một công thức, bắt buộc phải phân khúc khách hàng.
         \end{flushleft}
 
         \column{0.49\textwidth}
@@ -237,7 +237,7 @@
         \end{tabular}}
         \vspace{0.45em}
         \begin{flushleft}
-        \scriptsize \textbf{Phát hiện 2 -- phiên có thời lượng bất thường:} Có phiên bị treo tới 15.6 ngày nhưng cũng có nhiều phiên chỉ có 1 sự kiện. Đặt mốc nghỉ $>$30p vừa gộp mảnh vụn (median tăng) vừa cắt đuôi ảo (TB $-58\%$, max giảm 90$\times$), giữ giỏ hàng sạch để khai phá luật.
+        \scriptsize \textbf{Phát hiện 2 -- phiên có thời lượng bất thường:} Có phiên bị treo tới 15.6 ngày nhưng cũng có nhiều phiên chỉ có 1 sự kiện. Đặt mốc nghỉ $>$30p vừa gộp các phiên rời rạc (median tăng) vừa loại các phiên kéo dài bất thường (TB $-58\%$, max giảm 90$\times$), giữ giỏ hàng sạch để khai phá luật.
         \end{flushleft}
     \end{columns}
 \end{frame}
@@ -254,7 +254,7 @@
     \begin{columns}[T]
         \column{0.32\textwidth}
         \scriptsize
-        \textbf{1. Độ nén cụm -- Elbow $\downarrow$}\\
+        \textbf{1. Độ chặt cụm -- Elbow $\downarrow$}\\
         Phương sai giảm dốc từ $\sim$347k ở $K{=}2$ xuống $\sim$214k ở $K{=}4$ rồi thoải dần \\ $\rightarrow$ điểm gãy tự nhiên tại $K=4$.
         \column{0.32\textwidth}
         \scriptsize
@@ -289,7 +289,7 @@
             \textbf{Cụm} & \textbf{Hành vi RFM trên train \& chiến lược gợi ý} & \textbf{Tỷ trọng} \\
             \midrule
             \textbf{C0} & Ghé nhanh, lướt ít -- $\sim$1.2 phiên, $\sim$2.4 view, 0 cart $\rightarrow$ ưu tiên món phổ biến cùng ngành. & 55.9\% \\
-            \textbf{C1} & Dạo xem nhiều -- $\sim$20 view, chưa cart/mua $\rightarrow$ dùng luật cụm dẫn dắt sang món dễ mua. & 30.0\% \\
+            \textbf{C1} & Dạo xem nhiều -- $\sim$20 view, chưa cart/mua $\rightarrow$ dùng luật cụm gợi ý sang sản phẩm dễ mua. & 30.0\% \\
             \textbf{C2} & Do dự, bỏ giỏ 96\% -- $\sim$28 view, $\sim$2.4 cart, ít chốt $\rightarrow$ gợi ý món thay thế vừa tầm giá. & 4.5\% \\
             \textbf{C3} & VIP mua đều -- $\sim$2.1 đơn, TB \$655, bỏ giỏ 9\% $\rightarrow$ đẩy bán kèm phụ kiện phân khúc cao. & 9.6\% \\
             \midrule
@@ -299,8 +299,8 @@
         }
         \vspace{0.2em}
         \begin{flushleft}
-        \scriptsize Radar xác nhận 4 hình thái tách biệt: C0 cao ở \textit{Recency}, C1 rộng \textit{Unique Items}, C2 nhọn vọt \textit{Cart Abandon}, còn C3 dẫn đầu toàn bộ trục chi tiêu.\\[0.15em]
-        \textit{$\rightarrow$ Tiếp theo: mỗi cụm có những ``cặp bài trùng'' sản phẩm nào hay đi cùng nhau?}
+        \scriptsize Radar xác nhận 4 nhóm tách biệt: C0 cao ở \textit{Recency}, C1 rộng \textit{Unique Items}, C2 tăng vọt ở \textit{Cart Abandon}, còn C3 dẫn đầu toàn bộ trục chi tiêu.\\[0.15em]
+        \textit{$\rightarrow$ Tiếp theo: mỗi cụm có những cặp sản phẩm nào hay đi cùng nhau?}
         \end{flushleft}
     \end{columns}
 \end{frame}
@@ -327,14 +327,14 @@
         \textbf{Kiểm chứng tác động:}
         \begin{itemize}
             \setlength{\itemsep}{1.5pt}
-            \item Tăng +6.35\% \texttt{NDCG@10} test so với popularity, chế độ \texttt{allow\_seen}; nhóm dạo xem C1 tăng vọt +25.3\% nhờ dễ dẫn dắt.
+            \item Tăng +6.35\% \texttt{NDCG@10} test so với popularity, chế độ \texttt{allow\_seen}; nhóm dạo xem C1 tăng vọt +25.3\% nhờ hợp với gợi ý mở rộng.
             \item Sinh 23,515 lời giải thích trực quan như \textit{``Gợi ý theo luật cụm...''} trên giao diện.
         \end{itemize}
     \end{columns}
     \vspace{0.25em}
     \begin{alertblock}{Nút thắt: luật tốt nhưng độ phủ hẹp}
         \scriptsize
-        Luật cụm cần tần suất dày nên chỉ kích hoạt trên $\sim$9.2\% cặp ứng viên -- chưa phủ nổi kho 55,070 sản phẩm. Đây là lý do nhóm xây dựng tiếp kiến trúc lọc cộng tác \& học máy 2 tầng.
+        Luật cụm cần tần suất dày nên chỉ kích hoạt trên $\sim$9.2\% cặp ứng viên -- chưa bao phủ hết kho 55,070 sản phẩm. Đây là lý do nhóm xây dựng tiếp kiến trúc lọc cộng tác \& học máy 2 tầng.
     \end{alertblock}
 \end{frame}
 
@@ -351,9 +351,9 @@
             \scriptsize
             \begin{itemize}
                 \setlength{\itemsep}{3pt}
-                \item \textbf{Item-CF có hệ số nén $\lambda=15$:} dập tắt bẫy ``1--2 người tình cờ xem chung 2 món lạ'' khiến hàng hiếm bị chấm tương đồng 100\% ảo.
-                \item \textbf{Phân rã ma trận ALS fold-in:} bắt được sự đồng điệu ngầm về gu mua sắm ngay cả khi 2 sản phẩm chưa từng nằm chung giỏ hàng.
-                \item \textbf{Tổ hợp lai \& fallback:} ghép $0.55\cdot\text{ALS} + 0.30\cdot\text{CF} + 0.15\cdot\text{Rule}$; khách mới tinh tự động chuyển về món bán chạy an toàn.
+                \item \textbf{Item-CF có hệ số nén $\lambda=15$:} tránh bẫy ``1--2 người tình cờ xem chung 2 sản phẩm ít lượt xem'' khiến sản phẩm ít tương tác bị chấm tương đồng 100\% ảo.
+                \item \textbf{Tách ma trận ALS fold-in:} phát hiện sở thích ẩn chung ngay cả khi 2 sản phẩm chưa từng nằm chung giỏ hàng.
+                \item \textbf{Tổ hợp lai \& fallback:} ghép $0.55\cdot\text{ALS} + 0.30\cdot\text{CF} + 0.15\cdot\text{Rule}$; khách mới (chưa có lịch sử) tự động chuyển về món bán chạy an toàn.
             \end{itemize}
         \end{block}
         \column{0.49\textwidth}
@@ -394,13 +394,13 @@
     }
     \end{table}
     \vspace{-0.2em}
-    \scriptsize \textbf{Ý nghĩa thực tế:} Cứ chưa đầy 6 khách quay lại sàn thì có hơn 1 người click/mua đúng sản phẩm mới trong Top-10 của \texttt{lightgbm}. Nhóm khách mới tinh 45.4\% đều được bảo vệ ở mức nền 17.52\%.
+    \scriptsize \textbf{Ý nghĩa thực tế:} Cứ chưa đầy 6 khách quay lại sàn thì có hơn 1 người click/mua đúng sản phẩm mới trong Top-10 của \texttt{lightgbm}. Nhóm khách mới (chưa có lịch sử) 45.4\% đều được bảo vệ ở mức nền 17.52\%.
     \begin{block}{Hai phát hiện nghiên cứu quan trọng}
         \scriptsize
         \begin{itemize}
             \setlength{\itemsep}{1.5pt}
             \item \textbf{Vì sao trộn cứng chưa đủ?} \texttt{hybrid} cố định trọng số $0.55\cdot\text{ALS}$ nên tụt nhẹ dưới \texttt{item\_cf} ở khách quen: 16.19\% so với 16.48\%. Khi \texttt{lightgbm} học phi tuyến theo cụm, hiệu năng dẫn đầu toàn diện, tăng 23.8\% ở khách tích cực so với bán chạy.
-            \item \textbf{Không ``ăn may'' nhờ hàng nhiễu:} 0\% rò rỉ món chưa mở bán; chỉ chọn lọc 1.74\% hàng hiếm thực sự khớp gu.
+            \item \textbf{Không trúng ngẫu nhiên nhờ dữ liệu nhiễu:} 0\% rò rỉ món chưa mở bán; chỉ chọn lọc 1.74\% sản phẩm ít tương tác thực sự khớp gu.
         \end{itemize}
     \end{block}
 \end{frame}
@@ -418,7 +418,7 @@
         \textbf{36 đặc trưng chia làm 4 góc nhìn, 0\% rò rỉ:}
         \begin{enumerate}
             \setlength{\itemsep}{1.5pt}
-            \item \textbf{Độ nổi trội ở tầng 1 -- 9 biến:} đo điểm món đó \textit{cao gấp bao nhiêu lần mức trung bình} của riêng user, ví dụ \texttt{score\_ratio\_to\_user\_mean}.
+            \item \textbf{Vị thế điểm ở tầng 1 -- 9 biến:} đo điểm món đó \textit{cao gấp bao nhiêu lần mức trung bình} của riêng user, ví dụ \texttt{score\_ratio\_to\_user\_mean}.
             \item \textbf{Độ gắn bó hãng \& ngành -- 5 biến:} khách có thói quen quay lại đúng thương hiệu/danh mục này không.
             \item \textbf{Lịch sử \& cụm RFM -- 13 biến:} nhận biết khách lướt dạo hay VIP mua đều để tự đổi cách ưu tiên.
             \item \textbf{Độ khớp tầm giá cụm -- 9 biến:} giá món hàng có lệch xa sức chi tiêu quen thuộc của cụm không.
@@ -426,7 +426,7 @@
         \vspace{0.05em}
         \begin{block}{Thông điệp rút ra}
             \scriptsize
-            Mô hình không nhặt bừa đồ bán chạy, mà đặt câu hỏi: món này nổi bật thế nào với riêng user, có đúng hãng quen và vừa túi tiền cụm không?
+            Mô hình không chọn ngẫu nhiên đồ bán chạy, mà đặt câu hỏi: món này nổi bật thế nào với riêng user, có đúng hãng quen và vừa túi tiền cụm không?
         \end{block}
     \end{columns}
 \end{frame}
@@ -434,7 +434,7 @@
 % ======================================================================
 % SLIDE 12: PHÂN TÍCH LỖI & BÀN ĐẠP CHO 2 HƯỚNG MỞ RỘNG
 % ======================================================================
-\begin{frame}{12. Mổ xẻ lỗi theo độ dày lịch sử \& động lực đào sâu}
+\begin{frame}{12. Phân tích lỗi theo độ dày lịch sử \& động lực đào sâu}
     \begin{columns}[c]
         \column{0.60\textwidth}
         \centering
@@ -444,15 +444,15 @@
         \scriptsize
         \begin{itemize}
             \setlength{\itemsep}{3pt}
-            \item \textbf{Khách mới tinh -- 0 sự kiện, 45.4\% test:} chưa có dấu vết cá nhân $\rightarrow$ lùi về gợi ý bán chạy an toàn 17.52\%.
-            \item \textbf{Vùng mù few-shot -- 1--3 sự kiện:} vài cú click đầu còn ngẫu nhiên, trùng ngành tương lai chỉ 43.7\%, khiến cá nhân hóa tạm thua đồ phổ biến: 13.82\% so với 16.50\%.
+            \item \textbf{Khách mới (chưa có lịch sử) -- 0 sự kiện, 45.4\% test:} chưa có dấu vết cá nhân $\rightarrow$ lùi về gợi ý bán chạy an toàn 17.52\%.
+            \item \textbf{Nhóm few-shot (ít dữ liệu) -- 1--3 sự kiện:} vài cú click đầu còn ngẫu nhiên, trùng ngành tương lai chỉ 43.7\%, khiến cá nhân hóa tạm thua đồ phổ biến: 13.82\% so với 16.50\%.
             \item \textbf{Từ 4 sự kiện trở lên:} lịch sử đủ dày giúp \texttt{lightgbm} bứt phá, vượt bán chạy tới +39.0\% ở nhóm power trên 30 lượt.
         \end{itemize}
     \end{columns}
     \vspace{0.35em}
-    \begin{alertblock}{Hai câu hỏi nghiên cứu bật ra từ bước mổ lỗi}
+    \begin{alertblock}{Hai câu hỏi nghiên cứu bật ra từ bước phân tích lỗi}
         \scriptsize
-        1. Làm sao bắt nhanh ý định xem chung trong phiên và sức nóng 7 ngày cuối để nâng trần khám phá mới? $\rightarrow$ Mở rộng 1 \quad
+        1. Làm sao bắt nhanh ý định xem chung trong phiên và xu hướng 7 ngày cuối để nâng trần khám phá mới? $\rightarrow$ Mở rộng 1 \quad
         2. Chặn món cũ có đang bỏ phí nhu cầu quay lại chốt đơn ngoài đời? $\rightarrow$ Mở rộng 2
     \end{alertblock}
 \end{frame}
@@ -486,7 +486,7 @@
         \begin{itemize}
             \setlength{\itemsep}{2pt}
             \item \textbf{Đồ thị xem chung trong phiên:} 52.3k nút, bắt trúng các mẫu sản phẩm khách thường mở cạnh nhau để so sánh thông số/giá.
-            \item \textbf{Xu hướng 7 ngày cuối train \texttt{11--17/10}:} cập nhật kịp nhịp hàng đang ``nóng'' ngay trước mốc cắt mà vẫn sạch rò rỉ 100\%.
+            \item \textbf{Xu hướng 7 ngày cuối train \texttt{11--17/10}:} cập nhật kịp nhịp hàng đang ``nóng'' ngay trước mốc cắt mà vẫn không rò rỉ 100\%.
             \item \textbf{Phát hiện khoa học:} Thứ hạng tầng 1 \texttt{retrieval\_rank} vẫn giữ đóng góp số 1, gấp $\sim$2.7$\times$ \texttt{hybrid\_score}; kết hợp tín hiệu ngắn hạn đưa Mở rộng 1 vượt bán chạy +32.1\% ở nhóm warm và +42.7\% ở active, 0\% unseen.
         \end{itemize}
     \end{block}
@@ -545,9 +545,9 @@
                 \begin{itemize}
                     \scriptsize
                     \item \textbf{Hạng \#1:} Một mẫu máy giặt Samsung khác -- bắt theo tương đồng Item-CF.
-                    \item \textbf{Hạng \#2:} Một mẫu iPhone Apple khác -- dẫn dắt bởi luật cụm VIP.
+                    \item \textbf{Hạng \#2:} Một mẫu iPhone Apple khác -- gợi ý bởi luật cụm VIP.
                 \end{itemize}
-                \item \textbf{Đối chiếu tuần thật 25--31/10:} Khách quay lại sàn và tương tác trúng phóc cả món \#1 lẫn \#2 $\rightarrow$ \texttt{NDCG@10 = 1.00}.
+                \item \textbf{Đối chiếu tuần thật 25--31/10:} Khách quay lại sàn và tương tác đúng cả sản phẩm \#1 lẫn \#2 $\rightarrow$ \texttt{NDCG@10 = 1.00}.
             \end{itemize}
         \end{exampleblock}
     \end{columns}
@@ -563,9 +563,9 @@
             \scriptsize
             \begin{itemize}
                 \setlength{\itemsep}{3pt}
-                \item \textbf{RQ1 -- đánh giá trung thực:} Chia theo mốc \texttt{17/7/7} không cắt phiên phơi bày đúng bài toán thật ngoài đời -- phải đối mặt tới 45.4\% khách mới tinh mỗi tuần.
-                \item \textbf{RQ2 -- cụm \& luật:} Tách 4 cụm giúp cá nhân hóa chiến lược; luật cụm dẫn dắt tốt nhất nhóm dạo xem, tăng 25.3\%, và sinh lời giải thích minh bạch.
-                \item \textbf{RQ3 -- hệ 2 tầng:} Nén shrinkage chặn nhiễu hàng hiếm, còn LightGBM khắc phục điểm yếu trộn tuyến tính cứng, tăng 23.8\% trên khách tích cực.
+                \item \textbf{RQ1 -- đánh giá trung thực:} Chia theo mốc \texttt{17/7/7} không cắt phiên phản ánh đúng bài toán thực tế -- phải đối mặt tới 45.4\% khách mới (chưa có lịch sử) mỗi tuần.
+                \item \textbf{RQ2 -- cụm \& luật:} Tách 4 cụm giúp cá nhân hóa chiến lược; luật cụm cải thiện mạnh nhất ở nhóm dạo xem, tăng 25.3\%, và sinh lời giải thích minh bạch.
+                \item \textbf{RQ3 -- hệ 2 tầng:} Hệ số làm mịn (shrinkage) giảm nhiễu sản phẩm ít tương tác, còn LightGBM khắc phục điểm yếu trộn tuyến tính cứng, tăng 23.8\% trên khách tích cực.
                 \item \textbf{RQ4 -- đúng ngữ cảnh sàn:} Tách đúng mục tiêu sản phẩm mang lại bước nhảy rõ rệt: 22.0\% ở ô \textit{Khám phá mới} -- Mở rộng 1 và 41.0\% ở ô \textit{Tiếp tục xem} -- Mở rộng 2 cho khách quen.
             \end{itemize}
         \end{block}
@@ -595,11 +595,11 @@
         \toprule
         \textbf{Thành viên} & \textbf{Vai trò} & \textbf{Hạng mục nghiên cứu \& sản phẩm bàn giao chính} \\
         \midrule
-        \textbf{Hoàng Công} & Leader & Thiết kế \texttt{DATA\_CONTRACT.md}, EDA, khung đánh giá \& mổ xẻ lỗi, nghiên cứu Mở rộng 1 \& 2, ứng dụng Streamlit 4 tab, tổng hợp báo cáo \& slide. \\
+        \textbf{Hoàng Công} & Leader & Thiết kế \texttt{DATA\_CONTRACT.md}, EDA, khung đánh giá \& phân tích lỗi, nghiên cứu Mở rộng 1 \& 2, ứng dụng Streamlit 4 tab, tổng hợp báo cáo \& slide. \\
         \textbf{Hải Anh} & TV1 & Quy trình làm sạch 5.67 GB log thô, lọc bot, tái định nghĩa phiên $>30$ phút, chia tập theo mốc thời gian 17/7/7 và bộ kiểm định chống rò rỉ tự động. \\
         \textbf{Công Anh} & TV2 & Phân cụm hành vi RFM $K{=}4$, đối chiếu GMM, tách cụm $-1$ khách mới và mô hình xếp hạng tầng 2 LightGBM reranker 36 đặc trưng. \\
-        \textbf{Huy Hoàng} & TV3 & Khai phá 1,261 luật FP-Growth \& 2,927 chuỗi tuần tự $A \rightarrow B$ sạch tự lặp, bộ chấm điểm luật nhiều vế \texttt{issubset} và thực nghiệm ablation study. \\
-        \textbf{Minh Huy} & TV4 & Truy xuất tầng 1 trên 55,070 sản phẩm train: Item-CF nén shrinkage $\lambda{=}15$, ALS fold-in và tổ hợp hybrid Top-50. \\
+        \textbf{Huy Hoàng} & TV3 & Khai phá 1,261 luật FP-Growth \& 2,927 chuỗi tuần tự $A \rightarrow B$ đã loại tự lặp $A \rightarrow A$, bộ chấm điểm luật nhiều vế \texttt{issubset} và thực nghiệm ablation study. \\
+        \textbf{Minh Huy} & TV4 & Truy xuất tầng 1 trên 55,070 sản phẩm train: Item-CF làm mịn (shrinkage) $\lambda{=}15$, ALS fold-in và tổ hợp hybrid Top-50. \\
         \bottomrule
     \end{tabular}
     \end{table}
@@ -631,7 +631,7 @@
         \begin{itemize}
             \setlength{\itemsep}{2.5pt}
             \item \textbf{Full:} loại giá $\le 0$ (68,673) \& 423 bot (81,675) $\rightarrow$ 42.30M dòng / 3.02M u.
-            \item \textbf{Lấy mẫu 80k u} (hash \texttt{user\_id}, \texttt{seed=42}, không nhìn tương lai): 1.12M dòng, 206,007 phiên; loại 6 phiên vắt mốc \texttt{18/10} \& \texttt{25/10 00:00 UTC} (0\% cắt đôi) $\rightarrow$ 79,999 u duy nhất giao nhau 3 tập.
+            \item \textbf{Lấy mẫu 80k u} (hash \texttt{user\_id}, \texttt{seed=42}, không nhìn tương lai): 1.12M dòng, 206,007 phiên; loại 6 phiên cắt ngang mốc \texttt{18/10} \& \texttt{25/10 00:00 UTC} (0\% cắt đôi) $\rightarrow$ 79,999 u duy nhất giao nhau 3 tập.
             \item \textbf{Val 18--24/10:} 13,904 warm (46.7\%) / 15,858 new (53.3\%).
             \item \textbf{Test 25--31/10:} 14,792 warm (54.6\%) / 12,277 new (45.4\%).
             \item \textbf{Catalog 74,675 items:} frequent $\ge 10$: 10,131 $\cdot$ rare 1--9: 44,939 $\cdot$ unseen 0: 19,605. Phủ cặp đáp án test: 65.5\% / 21.0\% / 13.2\%.
@@ -683,11 +683,11 @@
         \textbf{Công thức \& tham số hệ 2 tầng -- step 6:}
         \begin{itemize}
             \setlength{\itemsep}{1.2pt}
-            \item \textbf{Điểm ngầm:} $\text{clip}\!\left(\sum(1.0{\cdot}\text{view}{+}2.5{\cdot}\text{cart}{+}5.0{\cdot}\text{purchase}),0,10.0\right)$ trên 999,931 cặp của 55,070 món train ($\ge 1$ lượt).
+            \item \textbf{Điểm tương tác:} $\text{clip}\!\left(\sum(1.0{\cdot}\text{view}{+}2.5{\cdot}\text{cart}{+}5.0{\cdot}\text{purchase}),0,10.0\right)$ trên 999,931 cặp của 55,070 món train ($\ge 1$ lượt).
             \item \textbf{Shrinkage cosine:} $\text{sim}(i,j) = \frac{n_{ij}}{n_{ij} + 15}\cdot\cos(i,j)$.
             \item \textbf{ALS fold-in:} \texttt{factors=64, reg=0.05, iter=15, recalculate\_user=True}.
             \item \textbf{Quy mô bảng:} Top-50 val+test = 2,841,550 dòng; Top-20 test, 5 mô hình = 2,706,900 dòng.
-            \item \textbf{Biến tiêu biểu trong 36 biến sạch rò rỉ:} {\raggedright\texttt{score\_ratio\_to\_user\_mean}, \texttt{retrieval\_rank}, \texttt{item\_cf\_score}, \texttt{user\_brand\_affinity}, \texttt{user\_cat\_affinity}, \texttt{price\_diff\_from\_cluster\_mean}\dots\par}
+            \item \textbf{Biến tiêu biểu trong 36 đặc trưng không rò rỉ:} {\raggedright\texttt{score\_ratio\_to\_user\_mean}, \texttt{retrieval\_rank}, \texttt{item\_cf\_score}, \texttt{user\_brand\_affinity}, \texttt{user\_cat\_affinity}, \texttt{price\_diff\_from\_cluster\_mean}\dots\par}
             \item \textbf{Pha trộn cuối:} $\alpha\cdot s_{\text{lgbm}}^{\text{norm}} + (1-\alpha)\cdot s_{\text{stage1}}^{\text{norm}}$, tối ưu $\alpha$ trên OOF \texttt{val}.
         \end{itemize}
     \end{columns}
@@ -719,7 +719,7 @@
         \begin{itemize}
             \setlength{\itemsep}{2pt}
             \item \textbf{Lát cắt warm-item, frequent $\ge 10$, 13,265 u:} \texttt{lightgbm} đạt \texttt{HR@10 = 19.77\%}, \texttt{NDCG@10 = 0.0572}, so với \texttt{popularity} 17.47\% và 0.0526.
-            \item \textbf{Kiểm soát đuôi dài:} unseen leakage = 0 / 2,706,900 (0\%); Top-10 khách quen gồm 98.26\% frequent + 1.74\% rare.
+            \item \textbf{Kiểm soát sản phẩm ít tương tác (long-tail):} unseen leakage = 0 / 2,706,900 (0\%); Top-10 khách quen gồm 98.26\% frequent + 1.74\% rare.
         \end{itemize}
         \column{0.50\textwidth}
         \textbf{Thông số Mở rộng 1 \& 2 -- \texttt{HR@20}:}

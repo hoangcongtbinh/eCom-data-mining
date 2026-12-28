@@ -288,7 +288,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.875rem;
-      padding-top: 1rem;
+      padding-top: 1.125rem;
       padding-bottom: 0.75rem;
     }
 
@@ -354,9 +354,9 @@
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.875rem; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
     .split-48-52 { display: grid; grid-template-columns: 48fr 52fr; gap: 1.125rem; align-items: stretch; }
-    .split-40-60 { display: grid; grid-template-columns: 40fr 60fr; gap: 1.125rem; align-items: center; }
-    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 1.125rem; align-items: center; }
-    .split-56-44 { display: grid; grid-template-columns: 56fr 44fr; gap: 1.125rem; align-items: center; }
+    .split-40-60 { display: grid; grid-template-columns: 40fr 60fr; gap: 1.125rem; align-items: start; }
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 1.125rem; align-items: start; }
+    .split-56-44 { display: grid; grid-template-columns: 56fr 44fr; gap: 1.125rem; align-items: start; }
     .split-46-54 { display: grid; grid-template-columns: 46fr 54fr; gap: 1.125rem; align-items: stretch; }
     .split-54-46 { display: grid; grid-template-columns: 54fr 46fr; gap: 1.125rem; align-items: stretch; }
     .split-49-49 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.125rem; align-items: stretch; }
@@ -585,6 +585,44 @@
       height: auto;
       object-fit: contain;
     }
+
+    /* Interactive flat chart switcher (Slide 12) */
+    .chart-switch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .chart-tabs {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.1875rem;
+      gap: 0.1875rem;
+    }
+    .chart-tab {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.28rem 0.85rem;
+      border-radius: 999px;
+      user-select: none;
+      transition: background 0.14s, color 0.14s;
+    }
+    .chart-tab:hover { color: var(--text); }
+    .chart-tab.active {
+      background: var(--bg);
+      color: var(--blue-ink);
+      box-shadow: 0 0 0 1px var(--border-strong);
+    }
+    .chart-pane { display: none; width: 100%; height: 100%; align-items: center; justify-content: center; }
+    .chart-pane.active { display: flex; }
+    .chart-pane img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
     /* Diagram SVG wrapper */
     .svg-frame {
@@ -1059,7 +1097,7 @@
         border-radius: 0 !important;
         overflow: visible !important;
       }
-      #progress-track, #controls, #hint-pill, #overview { display: none !important; }
+      #progress-track, #controls, #hint-pill, #overview, .chart-tabs { display: none !important; }
       .slide {
         position: relative !important;
         display: flex !important;
@@ -1197,16 +1235,16 @@
             </div>
           </div>
 
-          <div class="grid-2 grow">
+          <div class="grid-2">
             <div class="card top-teal" style="justify-content: space-between;">
               <div style="display:flex; flex-direction:column; gap:12px;">
                 <div class="card-title"><span class="pill teal">Chặng 1</span> Đánh giá đúng &amp; hiểu khách</div>
                 <div class="card compact" style="background:var(--bg);">
                   <div style="font-size:0.8125rem; font-weight:700; color:var(--teal-ink);">RQ1 — Độ trung thực</div>
-                  <p>Cắt dữ liệu theo mốc thời gian <code>17/7/7</code> ngày và giữ nguyên phiên mua sắm khắc phục ảo giác đánh giá offline ra sao?</p>
+                  <p>Cắt dữ liệu theo mốc thời gian <code>17/7/7</code> ngày và giữ nguyên phiên mua sắm khắc phục sai lệch khi đánh giá offline ra sao?</p>
                 </div>
                 <div class="card compact" style="background:var(--bg);">
-                  <div style="font-size:0.8125rem; font-weight:700; color:var(--teal-ink);">RQ2 — Phân khúc &amp; giải thích</div>
+                  <div style="font-size:0.8125rem; font-weight:700; color:var(--teal-ink);">RQ2 — Phân cụm &amp; giải thích</div>
                   <p>Tách cụm hành vi RFM và khai phá luật riêng từng cụm cải thiện chất lượng gợi ý lẫn khả năng giải thích thế nào?</p>
                 </div>
               </div>
@@ -1221,7 +1259,7 @@
                 </div>
                 <div class="card compact" style="background:var(--bg);">
                   <div style="font-size:0.8125rem; font-weight:700; color:var(--blue-ink);">RQ4 — Bám sát hành vi thật</div>
-                  <p>Bổ sung tín hiệu xem chung trong phiên, xu hướng 7 ngày và tách luồng xem lại mở ra trần hiệu năng nào?</p>
+                  <p>Bổ sung tín hiệu xem chung trong phiên, xu hướng 7 ngày và tách luồng xem lại cải thiện hiệu năng tối đa đến đâu?</p>
                 </div>
               </div>
             </div>
@@ -1317,7 +1355,7 @@
 
               <!-- BOX 6: Step 7 Eval -->
               <rect x="312" y="190" width="224" height="84" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-              <text x="424" y="217" text-anchor="middle" fill="#1d4ed8" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">6. Kiểm định &amp; mổ lỗi</text>
+              <text x="424" y="217" text-anchor="middle" fill="#1d4ed8" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">6. Kiểm định &amp; phân tích lỗi</text>
               <text x="424" y="238" text-anchor="middle" fill="#334155" font-family="Segoe UI, sans-serif" font-size="12">Đánh giá 5 lát cắt user</text>
               <text x="424" y="257" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="12">+ Streamlit dashboard</text>
 
@@ -1334,7 +1372,7 @@
             </svg>
           </div>
 
-          <div class="grid-3 grow">
+          <div class="grid-3">
             <div class="card accent-blue">
               <div class="card-title">Nền móng không nhìn trước tương lai</div>
               <p>Bước 1 chuẩn hóa 10 bảng dữ liệu theo khóa <code>(user_id, split)</code>, đảm bảo <strong>không rò rỉ thời gian</strong> và không cắt đôi phiên đang mua.</p>
@@ -1345,7 +1383,7 @@
             </div>
             <div class="card accent-violet">
               <div class="card-title">Từ phân tích lỗi đến đột phá</div>
-              <p>Bước 6 mổ xẻ điểm yếu của hệ cơ sở, làm bàn đạp cho hai nhánh <strong>Mở rộng 1</strong> và <strong>Mở rộng 2</strong> ở bước 7.</p>
+              <p>Bước 6 phân tích điểm yếu của hệ cơ sở, làm bàn đạp cho hai nhánh <strong>Mở rộng 1</strong> và <strong>Mở rộng 2</strong> ở bước 7.</p>
             </div>
           </div>
         </div>
@@ -1381,7 +1419,7 @@
               <tbody>
                 <tr>
                   <td><strong>K-Means</strong> (<code>K=4</code>)</td>
-                  <td><span class="pill teal">Phân khúc</span></td>
+                  <td><span class="pill teal">Phân cụm</span></td>
                   <td>Gom cụm 10 biến RFM chuẩn hóa; tách khách mới (<code>-1</code>)</td>
                   <td>Rõ chiến lược; chưa tự gợi ý sản phẩm</td>
                 </tr>
@@ -1400,13 +1438,13 @@
                 <tr>
                   <td><strong>Item-CF</strong> (<code>λ=15</code>)</td>
                   <td><span class="pill amber">Lọc tầng 1</span></td>
-                  <td>Cosine shrinkage nén cặp ít lượt xem chung</td>
+                  <td>Cosine có hệ số làm mịn (shrinkage), giảm điểm cặp ít xem chung</td>
                   <td>Tốt ở khách quen (16.48%); sót gu ngầm</td>
                 </tr>
                 <tr>
                   <td><strong>ALS</strong> (fold-in)</td>
                   <td><span class="pill amber">Lọc tầng 1</span></td>
-                  <td>Phân rã ma trận 64 chiều; suy user mới không train lại</td>
+                  <td>Tách ma trận (Matrix Factorization) 64 chiều; dự đoán cho user mới không cần huấn luyện lại</td>
                   <td>Phủ chéo tốt; đứng riêng kém CF</td>
                 </tr>
                 <tr>
@@ -1425,7 +1463,7 @@
             </table>
           </div>
           <div class="callout blue">
-            <span><strong>Mạch chuyển tiếp:</strong> luật cụm giải thích tốt nhưng phủ hẹp &nbsp;→&nbsp; lọc cộng tác tầng 1 phủ rộng 55,070 SP &nbsp;→&nbsp; LightGBM tầng 2 xếp hạng theo ngữ cảnh từng khách.</span>
+            <span><strong>Mạch chuyển tiếp:</strong> luật cụm giải thích tốt nhưng phủ hẹp &nbsp;→&nbsp; lọc cộng tác tầng 1 bao phủ 55,070 SP &nbsp;→&nbsp; LightGBM tầng 2 xếp hạng theo ngữ cảnh từng khách.</span>
           </div>
         </div>
         <footer class="s-foot">
@@ -1512,7 +1550,7 @@
           <div class="grid-3">
             <div class="kpi teal" style="padding:9px 14px;">
               <span class="kpi-val" style="font-size:1.4375rem;">54.6% / 45.4%</span>
-              <span class="kpi-lbl">Khách quen / khách mới tinh trên test</span>
+              <span class="kpi-lbl">Khách quen / khách mới (chưa có lịch sử) trên test</span>
             </div>
             <div class="kpi rose" style="padding:9px 14px;">
               <span class="kpi-val" style="font-size:1.4375rem;">13.2%</span>
@@ -1520,7 +1558,7 @@
             </div>
             <div class="kpi blue" style="padding:9px 14px;">
               <span class="kpi-val" style="font-size:1.4375rem;">6 / 206,007</span>
-              <span class="kpi-lbl">Phiên vắt mốc bị loại (0% cắt đôi)</span>
+              <span class="kpi-lbl">Phiên cắt ngang mốc bị loại (0% cắt đôi)</span>
             </div>
           </div>
 
@@ -1538,11 +1576,11 @@
                 <tr>
                   <td style="padding:5.5px 10px;">Full: sau lọc giá ≤ 0 &amp; 423 bot</td>
                   <td class="r mono" style="padding:5.5px 10px;"><strong>42.30M / 3.02M u</strong></td>
-                  <td style="padding:5.5px 10px;">Khách quen / khách mới tinh</td>
+                  <td style="padding:5.5px 10px;">Khách quen / khách mới (chưa có lịch sử)</td>
                   <td class="r mono" style="padding:5.5px 10px;"><strong>54.6% / 45.4%</strong></td>
                 </tr>
                 <tr>
-                  <td style="padding:5.5px 10px;">Mẫu 80k: loại phiên vắt mốc (0% cắt đôi)</td>
+                  <td style="padding:5.5px 10px;">Mẫu 80k: loại phiên cắt ngang mốc (0% cắt đôi)</td>
                   <td class="r mono" style="padding:5.5px 10px;"><strong>6 / 206,007 phiên</strong></td>
                   <td style="padding:5.5px 10px;">Tương tác vào món mới lên kệ</td>
                   <td class="r mono" style="padding:5.5px 10px;"><strong>13.2%</strong></td>
@@ -1589,9 +1627,9 @@
                   <span class="kpi-lbl">purchase</span>
                 </div>
               </div>
-              <div class="card accent-blue grow" style="justify-content:center;">
+              <div class="card accent-blue">
                 <div class="card-title">Phát hiện 1 — tín hiệu cực thưa</div>
-                <p>Hơn <strong>96%</strong> dữ liệu chỉ là lượt xem ngầm định; hành vi chốt đơn rất hiếm và phân hóa mạnh → không thể dùng chung một công thức, bắt buộc phải phân khúc khách hàng.</p>
+                <p>Hơn <strong>96%</strong> dữ liệu chỉ là lượt xem (phản hồi ngầm); hành vi chốt đơn rất hiếm và phân hóa mạnh → không thể dùng chung một công thức, bắt buộc phải phân cụm khách hàng.</p>
               </div>
             </div>
 
@@ -1619,9 +1657,9 @@
                   </tbody>
                 </table>
               </div>
-              <div class="card accent-teal grow" style="justify-content:center;">
+              <div class="card accent-teal">
                 <div class="card-title">Phát hiện 2 — phiên có thời lượng bất thường</div>
-                <p>Có phiên bị treo tới <strong>15.6 ngày</strong> nhưng cũng có nhiều phiên chỉ có 1 sự kiện. Đặt mốc nghỉ <code>&gt;30p</code> vừa gộp mảnh vụn (trung vị tăng 68s → 102s) vừa cắt đuôi ảo (TB −58%, max giảm 90×), giữ giỏ hàng sạch để khai phá luật.</p>
+                <p>Có phiên bị treo tới <strong>15.6 ngày</strong> nhưng cũng có nhiều phiên chỉ có 1 sự kiện. Đặt mốc nghỉ <code>&gt;30p</code> vừa gộp các phiên rời rạc (trung vị tăng 68s → 102s) vừa loại các phiên kéo dài bất thường (TB −58%, max giảm 90×), giữ giỏ hàng sạch để khai phá luật.</p>
               </div>
             </div>
           </div>
@@ -1635,11 +1673,11 @@
       <!-- ============================================================
            SLIDE 6: CHỌN SỐ CỤM K=4
            ============================================================ -->
-      <section class="slide" data-title="6. Phân khúc khách hàng: vì sao K=4?" data-group="main" data-label="06">
+      <section class="slide" data-title="6. Phân cụm khách hàng: vì sao K=4?" data-group="main" data-label="06">
         <header class="s-head">
           <div class="s-head-left">
             <div class="s-eyebrow"><span class="dot teal"></span>Chặng 1 · RQ2</div>
-            <h2>6. Phân khúc khách hàng: vì sao là <em>K</em> = 4?</h2>
+            <h2>6. Phân cụm khách hàng: vì sao là <em>K</em> = 4?</h2>
           </div>
           <span class="s-tag teal">K-Means + 10 biến RFM</span>
         </header>
@@ -1648,9 +1686,9 @@
             <img src="figures/01_elbow_silhouette_comparison.png" alt="So sánh Elbow, Silhouette và Davies-Bouldin" />
           </div>
 
-          <div class="grid-3 grow">
+          <div class="grid-3">
             <div class="card top-blue">
-              <div class="card-title"><span class="pill blue">1</span> Độ nén cụm — Elbow ↓</div>
+              <div class="card-title"><span class="pill blue">1</span> Độ chặt cụm — Elbow ↓</div>
               <p>Phương sai giảm dốc từ <strong>~347k</strong> ở <code>K=2</code> xuống <strong>~214k</strong> ở <code>K=4</code> rồi thoải dần → điểm gãy tự nhiên tại <strong>K = 4</strong>.</p>
             </div>
             <div class="card top-teal">
@@ -1708,7 +1746,7 @@
                     </tr>
                     <tr>
                       <td class="c"><span class="pill sky">C1</span></td>
-                      <td><strong>Dạo xem nhiều</strong> — ~20 view, chưa cart/mua → dùng luật cụm dẫn dắt sang món dễ mua.</td>
+                      <td><strong>Dạo xem nhiều</strong> — ~20 view, chưa cart/mua → dùng luật cụm gợi ý sang sản phẩm dễ mua.</td>
                       <td class="r mono"><strong>30.0%</strong></td>
                     </tr>
                     <tr>
@@ -1732,10 +1770,10 @@
 
               <div class="card accent-teal">
                 <div class="card-title">Đọc nhanh biểu đồ Radar</div>
-                <p>4 hình thái tách biệt rõ: <strong>C0</strong> cao ở <em>Recency</em>, <strong>C1</strong> rộng <em>Unique Items</em>, <strong>C2</strong> nhọn vọt <em>Cart Abandon</em>, còn <strong>C3</strong> dẫn đầu toàn bộ trục chi tiêu.</p>
+                <p>4 nhóm tách biệt rõ: <strong>C0</strong> cao ở <em>Recency</em>, <strong>C1</strong> rộng <em>Unique Items</em>, <strong>C2</strong> tăng vọt ở <em>Cart Abandon</em>, còn <strong>C3</strong> dẫn đầu toàn bộ trục chi tiêu.</p>
               </div>
 
-              <p class="small-note">→ Tiếp theo: mỗi cụm có những “cặp bài trùng” sản phẩm nào hay đi cùng nhau?</p>
+              <p class="small-note">→ Tiếp theo: mỗi cụm có những cặp sản phẩm nào hay đi cùng nhau?</p>
             </div>
           </div>
         </div>
@@ -1790,7 +1828,7 @@
           </div>
 
           <div class="callout rose">
-            <span><strong>Nút thắt — luật tốt nhưng độ phủ hẹp:</strong> Luật cụm cần tần suất dày nên chỉ kích hoạt trên <strong>~9.2%</strong> cặp ứng viên — chưa phủ nổi kho <strong>55,070</strong> sản phẩm. Đây là lý do nhóm xây dựng tiếp kiến trúc lọc cộng tác &amp; học máy 2 tầng.</span>
+            <span><strong>Nút thắt — luật tốt nhưng độ phủ hẹp:</strong> Luật cụm cần tần suất dày nên chỉ kích hoạt trên <strong>~9.2%</strong> cặp ứng viên — chưa bao phủ hết kho <strong>55,070</strong> sản phẩm. Đây là lý do nhóm xây dựng tiếp kiến trúc lọc cộng tác &amp; học máy 2 tầng.</span>
           </div>
         </div>
         <footer class="s-foot">
@@ -1832,13 +1870,13 @@
             </div>
           </div>
 
-          <div class="grid-2 grow">
+          <div class="grid-2">
             <div class="card accent-amber" style="gap:12px;">
               <div class="card-title"><span class="pill amber">Tầng 1</span> Thu thập ứng viên Top-50</div>
               <ul class="clean" style="gap:10px;">
-                <li><strong>Item-CF có hệ số nén <code>λ=15</code>:</strong> dập tắt bẫy <em>“1–2 người tình cờ xem chung 2 món lạ”</em> khiến hàng hiếm bị chấm tương đồng 100% ảo.</li>
-                <li><strong>Phân rã ma trận ALS fold-in:</strong> bắt được sự đồng điệu ngầm về gu mua sắm ngay cả khi 2 sản phẩm chưa từng nằm chung giỏ hàng.</li>
-                <li><strong>Tổ hợp lai &amp; fallback:</strong> ghép <code>0.55·ALS + 0.30·CF + 0.15·Rule</code>; khách mới tinh tự động chuyển về món bán chạy an toàn.</li>
+                <li><strong>Item-CF có hệ số nén <code>λ=15</code>:</strong> tránh bẫy <em>“1–2 người tình cờ xem chung 2 sản phẩm ít lượt xem”</em> khiến sản phẩm ít tương tác bị chấm tương đồng 100% ảo.</li>
+                <li><strong>Tách ma trận ALS fold-in:</strong> phát hiện sở thích ẩn chung ngay cả khi 2 sản phẩm chưa từng nằm chung giỏ hàng.</li>
+                <li><strong>Tổ hợp lai &amp; fallback:</strong> ghép <code>0.55·ALS + 0.30·CF + 0.15·Rule</code>; khách mới (chưa có lịch sử) tự động chuyển về món bán chạy an toàn.</li>
               </ul>
             </div>
 
@@ -1939,17 +1977,17 @@
           </div>
 
           <div class="callout emerald">
-            <span><strong>Ý nghĩa thực tế:</strong> Cứ chưa đầy <strong>6 khách quay lại sàn</strong> thì có hơn <strong>1 người</strong> click/mua đúng sản phẩm mới trong Top-10 của <code>lightgbm</code>. Nhóm khách mới tinh 45.4% đều được bảo vệ ở mức nền <strong>17.52%</strong>.</span>
+            <span><strong>Ý nghĩa thực tế:</strong> Cứ chưa đầy <strong>6 khách quay lại sàn</strong> thì có hơn <strong>1 người</strong> click/mua đúng sản phẩm mới trong Top-10 của <code>lightgbm</code>. Nhóm khách mới (chưa có lịch sử) 45.4% đều được bảo vệ ở mức nền <strong>17.52%</strong>.</span>
           </div>
 
-          <div class="grid-2 grow">
+          <div class="grid-2">
             <div class="card accent-blue">
               <div class="card-title">Vì sao trộn cứng chưa đủ?</div>
               <p><code>hybrid</code> cố định trọng số <code>0.55·ALS</code> nên tụt nhẹ dưới <code>item_cf</code> ở khách quen (16.19% so với 16.48%). Khi <code>lightgbm</code> học phi tuyến theo cụm, hiệu năng dẫn đầu toàn diện, tăng <strong>+23.8%</strong> ở khách tích cực so với bán chạy.</p>
             </div>
             <div class="card accent-teal">
-              <div class="card-title">Không “ăn may” nhờ hàng nhiễu</div>
-              <p><strong>0% rò rỉ</strong> món chưa mở bán (<code>unseen leakage = 0</code>); chỉ chọn lọc <strong>1.74%</strong> hàng hiếm thực sự khớp gu người dùng.</p>
+              <div class="card-title">Không trúng ngẫu nhiên nhờ dữ liệu nhiễu</div>
+              <p><strong>0% rò rỉ</strong> món chưa mở bán (<code>unseen leakage = 0</code>); chỉ chọn lọc <strong>1.74%</strong> sản phẩm ít tương tác thực sự khớp gu người dùng.</p>
             </div>
           </div>
         </div>
@@ -1980,7 +2018,7 @@
               <div style="font-size:0.8438rem; font-weight:700; color:var(--text);">36 đặc trưng chia làm 4 góc nhìn (0% rò rỉ):</div>
 
               <div class="card compact accent-blue">
-                <div class="card-title" style="font-size:0.8438rem;"><span class="pill blue">9 biến</span> 1. Độ nổi trội ở tầng 1</div>
+                <div class="card-title" style="font-size:0.8438rem;"><span class="pill blue">9 biến</span> 1. Vị thế điểm ở tầng 1</div>
                 <p>Đo điểm món đó <em>cao gấp bao nhiêu lần mức trung bình</em> của riêng user, ví dụ <code>score_ratio_to_user_mean</code>.</p>
               </div>
               <div class="card compact accent-sky">
@@ -1997,7 +2035,7 @@
               </div>
 
               <div class="callout emerald" style="padding:10px 14px;">
-                <span><strong>Thông điệp:</strong> Mô hình không nhặt bừa đồ bán chạy, mà hỏi: <em>món này nổi bật thế nào với riêng user, có đúng hãng quen và vừa túi tiền cụm không?</em></span>
+                <span><strong>Thông điệp:</strong> Mô hình không chọn ngẫu nhiên đồ bán chạy, mà hỏi: <em>món này nổi bật thế nào với riêng user, có đúng hãng quen và vừa túi tiền cụm không?</em></span>
               </div>
             </div>
           </div>
@@ -2011,40 +2049,105 @@
       <!-- ============================================================
            SLIDE 12: PHÂN TÍCH LỖI & BÀN ĐẠP CHO MỞ RỘNG
            ============================================================ -->
-      <section class="slide" data-title="12. Mổ xẻ lỗi theo độ dày lịch sử" data-group="main" data-label="12">
+      <section class="slide" data-title="12. Phân tích lỗi theo độ dày lịch sử" data-group="main" data-label="12">
         <header class="s-head">
           <div class="s-head-left">
             <div class="s-eyebrow"><span class="dot rose"></span>Phân tích lỗi</div>
-            <h2>12. Mổ xẻ lỗi theo độ dày lịch sử &amp; động lực đào sâu</h2>
+            <h2>12. Phân tích lỗi theo độ dày lịch sử &amp; động lực đào sâu</h2>
           </div>
           <span class="s-tag rose">5 lát cắt lịch sử</span>
         </header>
-        <div class="s-body" style="gap:12px;">
-          <div class="fig-frame" style="height:clamp(210px, 36vh, 370px); padding:8px 14px;">
-            <img src="figures/05_error_coldstart_analysis.png" alt="Phân tích lỗi cold-start theo độ dày lịch sử" />
-          </div>
+        <div class="s-body">
+          <div style="display:grid; grid-template-columns: 58fr 42fr; gap: 1.125rem; align-items: stretch; flex:1; min-height:0;">
+            <div style="display:flex; flex-direction:column; gap:0.5rem; min-height:0;">
+              <div class="chart-switch-bar">
+                <div class="chart-tabs" role="tablist" aria-label="Chọn biểu đồ phân tích lỗi">
+                  <button type="button" class="chart-tab active" data-chart-target="s12-hr" role="tab" aria-selected="true">HitRate@10</button>
+                  <button type="button" class="chart-tab" data-chart-target="s12-ndcg" role="tab" aria-selected="false">NDCG@10</button>
+                </div>
+                <span class="small-note" id="s12-chart-cap">Đang xem: <strong>HitRate@10</strong> theo 5 nhóm lịch sử</span>
+              </div>
+              <div class="fig-frame" style="flex:1; min-height:0; max-height:calc(100vh - 295px); padding:0.4rem 0.55rem;">
+                <div class="chart-pane active" id="s12-hr">
+                  <img src="figures/05a_error_coldstart_hitrate.png" alt="HitRate@10 theo nhóm mức độ tương tác" />
+                </div>
+                <div class="chart-pane" id="s12-ndcg">
+                  <img src="figures/05b_error_coldstart_ndcg.png" alt="NDCG@10 theo nhóm mức độ tương tác" />
+                </div>
+              </div>
+            </div>
 
-          <div class="grid-3 grow">
-            <div class="card accent-slate" style="justify-content:center;">
-              <div class="card-title">Khách mới tinh <span class="pill slate">0 sự kiện</span></div>
-              <p>Chiếm <strong>45.4%</strong> test; chưa có dấu vết cá nhân → lùi về gợi ý bán chạy an toàn <strong>17.52%</strong>.</p>
-            </div>
-            <div class="card accent-rose" style="justify-content:center;">
-              <div class="card-title">Vùng mù few-shot <span class="pill rose">1–3 sự kiện</span></div>
-              <p>Vài cú click đầu còn ngẫu nhiên, trùng ngành tương lai chỉ <strong>43.7%</strong>, khiến cá nhân hóa tạm thua phổ biến (<strong>13.82%</strong> vs. 16.50%).</p>
-            </div>
-            <div class="card accent-emerald" style="justify-content:center;">
-              <div class="card-title">Từ 4 sự kiện trở lên <span class="pill emerald">≥4 sự kiện</span></div>
-              <p>Lịch sử đủ dày giúp <code>lightgbm</code> bứt phá, vượt bán chạy tới <strong>+39.0%</strong> ở nhóm power (&gt;30 lượt).</p>
-            </div>
-          </div>
+            <div style="display:flex; flex-direction:column; gap:0.65rem; min-height:0; justify-content:flex-start;">
+              <div class="tbl-wrap">
+                <table class="flat compact">
+                  <thead>
+                    <tr>
+                      <th style="padding:0.35rem 0.55rem;">Nhóm user test</th>
+                      <th class="r" style="padding:0.35rem 0.55rem;">Users</th>
+                      <th class="r" style="padding:0.35rem 0.55rem;">LGBM</th>
+                      <th class="r" style="padding:0.35rem 0.55rem;">Pop</th>
+                      <th class="r" style="padding:0.35rem 0.55rem;">Chênh</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style="padding:0.3rem 0.55rem;"><strong>0. Zero-hist</strong> (mới)</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">12,277</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">17.52%</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">17.52%</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">0.0%</td>
+                    </tr>
+                    <tr>
+                      <td style="padding:0.3rem 0.55rem;"><strong>1. Few-shot</strong> (1–3)</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">3,472</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">13.82%</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">16.50%</td>
+                      <td class="r" style="padding:0.3rem 0.55rem;"><span class="pill rose">−16.2%</span></td>
+                    </tr>
+                    <tr>
+                      <td style="padding:0.3rem 0.55rem;"><strong>2. Medium</strong> (4–15)</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">5,311</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">19.00%</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">16.74%</td>
+                      <td class="r" style="padding:0.3rem 0.55rem;"><span class="pill teal">+13.5%</span></td>
+                    </tr>
+                    <tr>
+                      <td style="padding:0.3rem 0.55rem;"><strong>3. High</strong> (16–30)</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">2,551</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">19.60%</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">15.17%</td>
+                      <td class="r" style="padding:0.3rem 0.55rem;"><span class="pill emerald">+29.2%</span></td>
+                    </tr>
+                    <tr class="hl-emerald">
+                      <td style="padding:0.3rem 0.55rem;"><strong>4. Power</strong> (&gt;30)</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">3,458</td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;"><strong>18.85%</strong></td>
+                      <td class="r mono" style="padding:0.3rem 0.55rem;">13.56%</td>
+                      <td class="r" style="padding:0.3rem 0.55rem;"><span class="pill emerald">+39.0%</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-          <div class="grid-2">
-            <div class="callout violet" style="padding:10px 14px; font-size:0.8125rem;">
-              <span><strong>Câu hỏi 1:</strong> Làm sao bắt nhanh ý định xem chung trong phiên &amp; sức nóng 7 ngày cuối để nâng trần khám phá mới? → <span class="pill violet">Mở rộng 1</span></span>
-            </div>
-            <div class="callout violet" style="padding:10px 14px; font-size:0.8125rem;">
-              <span><strong>Câu hỏi 2:</strong> Chặn món cũ có đang bỏ phí nhu cầu quay lại chốt đơn ngoài đời? → <span class="pill violet">Mở rộng 2</span></span>
+              <div class="card compact accent-slate" style="padding:0.55rem 0.9rem; gap:0.25rem;">
+                <div class="card-title"><span class="pill slate">0</span> Khách mới (chưa có lịch sử)</div>
+                <p>Chiếm <strong>45.4%</strong> test → gợi ý bán chạy an toàn <strong>17.52%</strong>.</p>
+              </div>
+              <div class="card compact accent-rose" style="padding:0.55rem 0.9rem; gap:0.25rem;">
+                <div class="card-title"><span class="pill rose">1–3</span> Nhóm few-shot (ít dữ liệu)</div>
+                <p>Trùng ngành chỉ <strong>43.7%</strong> → tạm thua bán chạy (13.82% vs. 16.50%).</p>
+              </div>
+              <div class="card compact accent-emerald" style="padding:0.55rem 0.9rem; gap:0.25rem;">
+                <div class="card-title"><span class="pill emerald">≥4</span> Đủ lịch sử quan sát</div>
+                <p><code>lightgbm</code> vượt trội, hơn bán chạy <strong>+39.0%</strong> ở nhóm power.</p>
+              </div>
+
+              <div class="callout violet" style="padding:0.42rem 0.8rem; font-size:0.78rem;">
+                <span><strong>Q1:</strong> Bắt ý định xem chung &amp; xu hướng 7d? → <span class="pill violet">Mở rộng 1</span></span>
+              </div>
+              <div class="callout violet" style="padding:0.42rem 0.8rem; font-size:0.78rem;">
+                <span><strong>Q2:</strong> Chặn sản phẩm cũ có bỏ phí mua lại thực tế? → <span class="pill violet">Mở rộng 2</span></span>
+              </div>
             </div>
           </div>
         </div>
@@ -2135,14 +2238,14 @@
             </div>
           </div>
 
-          <div class="grid-3 grow">
+          <div class="grid-3">
             <div class="card top-violet">
               <div class="card-title">Đồ thị xem chung trong phiên</div>
               <p><strong>52.3k nút</strong>, bắt trúng các mẫu sản phẩm khách thường mở cạnh nhau để so sánh thông số / giá.</p>
             </div>
             <div class="card top-sky">
               <div class="card-title">Xu hướng 7 ngày cuối train</div>
-              <p>Cửa sổ <code>11–17/10</code> cập nhật kịp nhịp hàng đang “nóng” ngay trước mốc cắt mà vẫn sạch rò rỉ 100%.</p>
+              <p>Cửa sổ <code>11–17/10</code> cập nhật kịp nhịp hàng đang “nóng” ngay trước mốc cắt mà vẫn không rò rỉ dữ liệu.</p>
             </div>
             <div class="card top-emerald">
               <div class="card-title">Phát hiện khoa học</div>
@@ -2212,7 +2315,7 @@
             </table>
           </div>
 
-          <div class="card grow" style="justify-content:center; gap:12px;">
+          <div class="card" style="gap:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <div class="card-title">Cách mô hình tự cân bằng thông minh (Top-10 khách quen)</div>
               <span class="pill teal">Tự học · không ép cứng</span>
@@ -2242,19 +2345,19 @@
           <span class="s-tag emerald">Backtesting 4 tab</span>
         </header>
         <div class="s-body">
-          <div class="split-46-54 grow">
-            <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="split-46-54" style="align-items:start;">
+            <div style="display:flex; flex-direction:column; gap:0.75rem;">
               <div style="font-size:0.9062rem; font-weight:700; color:var(--text);">Hệ thống backtesting 4 tab tương tác</div>
 
-              <div class="card accent-blue grow" style="justify-content:center;">
+              <div class="card accent-blue">
                 <div class="card-title"><span class="pill blue">Tab 1</span> Toàn cảnh &amp; cụm</div>
                 <p>Kiểm tra nhanh <code>79,999</code> người dùng (mẫu 80k), <code>74,675</code> sản phẩm, phễu chuyển đổi, hiệu quả tách phiên <code>&gt;30</code> phút và chân dung 4 cụm RFM.</p>
               </div>
-              <div class="card accent-sky grow" style="justify-content:center;">
+              <div class="card accent-sky">
                 <div class="card-title"><span class="pill sky">Tab 2</span> Kho luật theo cụm</div>
                 <p>Lọc động <strong>1,261</strong> luật FP-Growth &amp; <strong>2,927</strong> chuỗi A→B sạch theo từng cụm và ngưỡng lift.</p>
               </div>
-              <div class="card accent-amber grow" style="justify-content:center;">
+              <div class="card accent-amber">
                 <div class="card-title"><span class="pill amber">Tab 3</span> Đối chiếu mô hình</div>
                 <p>So sánh 5 mô hình ở <code>K=5, 10, 20</code> trên 5 lát cắt khách hàng kèm <strong>20 ca đúng/sai điển hình</strong>.</p>
               </div>
@@ -2279,7 +2382,7 @@
                       <strong style="font-size:0.8438rem; color:var(--text);">Hệ thống dự đoán &amp; giải thích lý do</strong>
                       <ul class="clean tight" style="margin-top:4px;">
                         <li style="font-size:0.8125rem;"><strong>Hạng #1:</strong> Một mẫu máy giặt Samsung khác — bắt theo tương đồng <code>Item-CF</code>.</li>
-                        <li style="font-size:0.8125rem;"><strong>Hạng #2:</strong> Một mẫu iPhone Apple khác — dẫn dắt bởi <em>luật cụm VIP</em>.</li>
+                        <li style="font-size:0.8125rem;"><strong>Hạng #2:</strong> Một mẫu iPhone Apple khác — gợi ý bởi <em>luật cụm VIP</em>.</li>
                       </ul>
                     </div>
                   </div>
@@ -2287,7 +2390,7 @@
                     <span class="cs-num emerald">3</span>
                     <div>
                       <strong style="font-size:0.8438rem; color:var(--text);">Đối chiếu tuần thật 25–31/10</strong>
-                      <p style="font-size:0.8125rem;">Khách quay lại sàn và tương tác trúng phóc cả món <strong>#1</strong> lẫn <strong>#2</strong>.</p>
+                      <p style="font-size:0.8125rem;">Khách quay lại sàn và tương tác đúng cả sản phẩm <strong>#1</strong> lẫn <strong>#2</strong>.</p>
                     </div>
                   </div>
                 </div>
@@ -2318,19 +2421,19 @@
           <span class="s-tag blue">Trả lời RQ1–RQ4</span>
         </header>
         <div class="s-body">
-          <div class="split-58-42 grow" style="align-items:stretch;">
+          <div class="split-58-42" style="align-items:stretch;">
             <div class="grid-2" style="gap:12px;">
               <div class="card top-rose" style="justify-content:space-between;">
                 <div class="card-title"><span class="pill rose">RQ1</span> Đánh giá trung thực</div>
-                <p>Chia theo mốc <code>17/7/7</code> không cắt phiên phơi bày đúng bài toán thật ngoài đời — phải đối mặt tới <strong>45.4%</strong> khách mới tinh mỗi tuần.</p>
+                <p>Chia theo mốc <code>17/7/7</code> không cắt phiên phản ánh đúng bài toán thực tế — phải đối mặt tới <strong>45.4%</strong> khách mới (chưa có lịch sử) mỗi tuần.</p>
               </div>
               <div class="card top-teal" style="justify-content:space-between;">
                 <div class="card-title"><span class="pill teal">RQ2</span> Cụm &amp; luật</div>
-                <p>Tách 4 cụm giúp cá nhân hóa chiến lược; luật cụm dẫn dắt tốt nhất nhóm dạo xem (<strong>+25.3%</strong>) và sinh lời giải thích minh bạch.</p>
+                <p>Tách 4 cụm giúp cá nhân hóa chiến lược; luật cụm cải thiện mạnh nhất ở nhóm dạo xem (<strong>+25.3%</strong>) và sinh lời giải thích minh bạch.</p>
               </div>
               <div class="card top-blue" style="justify-content:space-between;">
                 <div class="card-title"><span class="pill blue">RQ3</span> Hệ 2 tầng</div>
-                <p>Nén shrinkage chặn nhiễu hàng hiếm, còn LightGBM khắc phục điểm yếu trộn tuyến tính cứng, tăng <strong>+23.8%</strong> trên khách tích cực.</p>
+                <p>Hệ số làm mịn (shrinkage) giảm nhiễu sản phẩm ít tương tác, còn LightGBM khắc phục điểm yếu trộn tuyến tính cứng, tăng <strong>+23.8%</strong> trên khách tích cực.</p>
               </div>
               <div class="card top-violet" style="justify-content:space-between;">
                 <div class="card-title"><span class="pill violet">RQ4</span> Đúng ngữ cảnh sàn</div>
@@ -2387,7 +2490,7 @@
                 <tr>
                   <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--blue);">HC</span><strong>Hoàng Công</strong></div></td>
                   <td><span class="pill blue">Leader</span></td>
-                  <td>Thiết kế <code>DATA_CONTRACT.md</code>, EDA, khung đánh giá &amp; mổ xẻ lỗi, nghiên cứu Mở rộng 1 &amp; 2, ứng dụng Streamlit 4 tab, tổng hợp báo cáo &amp; slide.</td>
+                  <td>Thiết kế <code>DATA_CONTRACT.md</code>, EDA, khung đánh giá &amp; phân tích lỗi, nghiên cứu Mở rộng 1 &amp; 2, ứng dụng Streamlit 4 tab, tổng hợp báo cáo &amp; slide.</td>
                 </tr>
                 <tr>
                   <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--teal);">HA</span><strong>Hải Anh</strong></div></td>
@@ -2402,12 +2505,12 @@
                 <tr>
                   <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--sky);">HH</span><strong>Huy Hoàng</strong></div></td>
                   <td><span class="pill sky">TV3</span></td>
-                  <td>Khai phá 1,261 luật FP-Growth &amp; 2,927 chuỗi tuần tự A→B sạch tự lặp, bộ chấm điểm luật nhiều vế <code>issubset</code> và thực nghiệm ablation study.</td>
+                  <td>Khai phá 1,261 luật FP-Growth &amp; 2,927 chuỗi tuần tự A→B đã loại tự lặp A→A, bộ chấm điểm luật nhiều vế <code>issubset</code> và thực nghiệm ablation study.</td>
                 </tr>
                 <tr>
                   <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--amber);">MH</span><strong>Minh Huy</strong></div></td>
                   <td><span class="pill amber">TV4</span></td>
-                  <td>Truy xuất tầng 1 trên 55,070 sản phẩm train: Item-CF nén shrinkage <code>λ=15</code>, ALS fold-in và tổ hợp hybrid Top-50.</td>
+                  <td>Truy xuất tầng 1 trên 55,070 sản phẩm train: Item-CF làm mịn (shrinkage) <code>λ=15</code>, ALS fold-in và tổ hợp hybrid Top-50.</td>
                 </tr>
               </tbody>
             </table>
@@ -2432,11 +2535,8 @@
         <div style="display:flex; flex-direction:column; align-items:center; gap:18px; max-width:760px;">
           <span class="cover-badge">Cảm ơn &amp; thảo luận</span>
           <h1 style="font-size:2.75rem; font-weight:800; line-height:1.18; letter-spacing:-0.02em; color:#ffffff;">
-            Cảm ơn thầy/cô và các bạn đã lắng nghe!
+            Cảm ơn thầy đã lắng nghe!
           </h1>
-          <p style="font-size:1.1875rem; color:#cbd5e1; line-height:1.5;">
-            Nhóm 13 sẵn sàng trao đổi câu hỏi phản biện &amp; trình diễn trực tiếp trên <strong>Streamlit dashboard</strong>.
-          </p>
           <div class="qa-links">
             <button class="qa-btn" data-jump="19">Phụ lục A · Dữ liệu &amp; RFM</button>
             <button class="qa-btn" data-jump="20">Phụ lục B · Luật &amp; Tham số</button>
@@ -2460,12 +2560,12 @@
           <span class="s-tag">Không tính số trang</span>
         </header>
         <div class="s-body">
-          <div class="split-49-49 grow">
+          <div class="split-49-49">
             <div class="card dense" style="gap:10px;">
               <div class="card-title"><span class="pill blue">Step 1–3</span> Làm sạch &amp; chia tập <code>17/7/7</code> (<code>seed=42</code>)</div>
               <ul class="clean" style="gap:7px;">
                 <li><strong>Full:</strong> loại giá ≤ 0 (<code>68,673</code>) &amp; 423 bot (<code>81,675</code>) → <strong>42.30M</strong> dòng / <strong>3.02M u</strong>.</li>
-                <li><strong>Lấy mẫu 80k u</strong> (hash <code>user_id</code>, <code>seed=42</code>, không nhìn tương lai): 1.12M dòng, 206,007 phiên; loại 6 phiên vắt mốc <code>18/10</code> &amp; <code>25/10 00:00 UTC</code> (0% cắt đôi) → <strong>79,999 u</strong> duy nhất giao nhau 3 tập.</li>
+                <li><strong>Lấy mẫu 80k u</strong> (hash <code>user_id</code>, <code>seed=42</code>, không nhìn tương lai): 1.12M dòng, 206,007 phiên; loại 6 phiên cắt ngang mốc <code>18/10</code> &amp; <code>25/10 00:00 UTC</code> (0% cắt đôi) → <strong>79,999 u</strong> duy nhất giao nhau 3 tập.</li>
                 <li><strong>Val 18–24/10:</strong> 13,904 warm (46.7%) / 15,858 new (53.3%).</li>
                 <li><strong>Test 25–31/10:</strong> 14,792 warm (54.6%) / 12,277 new (45.4%).</li>
                 <li><strong>Catalog 74,675 items:</strong> frequent ≥10: 10,131 · rare 1–9: 44,939 · unseen 0: 19,605. Phủ cặp đáp án test: <strong>65.5% / 21.0% / 13.2%</strong>.</li>
@@ -2516,7 +2616,7 @@
           <span class="s-tag">Không tính số trang</span>
         </header>
         <div class="s-body">
-          <div class="split-49-49 grow">
+          <div class="split-49-49">
             <div class="card dense" style="gap:9px; justify-content:space-between;">
               <div style="display:flex; flex-direction:column; gap:9px;">
                 <div class="card-title"><span class="pill sky">Step 5</span> Khai phá luật &amp; chuỗi tuần tự</div>
@@ -2535,7 +2635,7 @@
             <div class="card dense" style="gap:8px;">
               <div class="card-title"><span class="pill amber">Step 6</span> Công thức &amp; tham số hệ 2 tầng</div>
               <div class="formula-box">
-                <strong>Điểm ngầm:</strong> clip(∑(1.0·view + 2.5·cart + 5.0·purchase), 0, 10.0)
+                <strong>Điểm tương tác:</strong> clip(∑(1.0·view + 2.5·cart + 5.0·purchase), 0, 10.0)
               </div>
               <div class="formula-box">
                 <strong>Shrinkage cosine:</strong> sim(i, j) = <span class="frac"><span class="num-p">n<sub>ij</sub></span><span class="den-p">n<sub>ij</sub> + 15</span></span> · cos(i, j)
@@ -2544,10 +2644,10 @@
                 <strong>Pha trộn cuối:</strong> α · s<sub>lgbm</sub><sup>norm</sup> + (1 − α) · s<sub>stage1</sub><sup>norm</sup> &nbsp;(tối ưu α trên OOF val)
               </div>
               <ul class="clean" style="gap:6px; margin-top:2px;">
-                <li>Ma trận ngầm trên <strong>999,931 cặp</strong> của <strong>55,070 món train</strong> (≥1 lượt).</li>
+                <li>Ma trận tương tác trên <strong>999,931 cặp</strong> của <strong>55,070 món train</strong> (≥1 lượt).</li>
                 <li><strong>ALS fold-in:</strong> <code>factors=64, reg=0.05, iter=15, recalculate_user=True</code>.</li>
                 <li><strong>Quy mô bảng:</strong> Top-50 val+test = <strong>2,841,550 dòng</strong>; Top-20 test (5 mô hình) = <strong>2,706,900 dòng</strong>.</li>
-                <li><strong>Biến tiêu biểu (36 biến sạch rò rỉ):</strong> <code>score_ratio_to_user_mean</code>, <code>retrieval_rank</code>, <code>item_cf_score</code>, <code>user_brand_affinity</code>, <code>user_cat_affinity</code>, <code>price_diff_from_cluster_mean</code>…</li>
+                <li><strong>Biến tiêu biểu (36 đặc trưng không rò rỉ):</strong> <code>score_ratio_to_user_mean</code>, <code>retrieval_rank</code>, <code>item_cf_score</code>, <code>user_brand_affinity</code>, <code>user_cat_affinity</code>, <code>price_diff_from_cluster_mean</code>…</li>
               </ul>
             </div>
           </div>
@@ -2570,7 +2670,7 @@
           <span class="s-tag">Không tính số trang</span>
         </header>
         <div class="s-body">
-          <div class="split-49-49 grow">
+          <div class="split-49-49">
             <div class="card dense" style="gap:10px;">
               <div class="card-title"><span class="pill rose">Error</span> Chi tiết 5 nhóm tương tác — <code>HR@10</code> test</div>
               <div class="tbl-wrap">
@@ -2589,7 +2689,7 @@
               </div>
               <ul class="clean" style="gap:7px;">
                 <li><strong>Lát cắt warm-item (frequent ≥10, 13,265 u):</strong> <code>lightgbm</code> đạt <code>HR@10 = 19.77%</code>, <code>NDCG@10 = 0.0572</code>, so với <code>popularity</code> 17.47% và 0.0526.</li>
-                <li><strong>Kiểm soát đuôi dài:</strong> unseen leakage = <code>0 / 2,706,900</code> (0%); Top-10 khách quen gồm <strong>98.26%</strong> frequent + <strong>1.74%</strong> rare.</li>
+                <li><strong>Kiểm soát sản phẩm ít tương tác (long-tail):</strong> unseen leakage = <code>0 / 2,706,900</code> (0%); Top-10 khách quen gồm <strong>98.26%</strong> frequent + <strong>1.74%</strong> rare.</li>
               </ul>
             </div>
 
@@ -2832,6 +2932,27 @@
       // Close overview by clicking backdrop
       overview.addEventListener('click', (e) => {
         if (e.target === overview) toggleOverview(false);
+      });
+
+      // Interactive chart tabs (Slide 12)
+      document.querySelectorAll('.chart-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const targetId = tab.dataset.chartTarget;
+          const wrap = tab.closest('.s-body');
+          if (!wrap || !targetId) return;
+          wrap.querySelectorAll('.chart-tab').forEach((t) => {
+            const on = t === tab;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          wrap.querySelectorAll('.chart-pane').forEach((p) => {
+            p.classList.toggle('active', p.id === targetId);
+          });
+          const cap = wrap.querySelector('#s12-chart-cap');
+          if (cap) {
+            cap.innerHTML = `Đang xem: <strong>${tab.textContent}</strong> theo 5 nhóm lịch sử`;
+          }
+        });
       });
 
       goTo(idx);
