@@ -69,7 +69,7 @@
     \resizebox{0.96\textwidth}{!}{%
     \begin{tikzpicture}[node distance=0.55cm and 0.60cm]
         \node[pipebox=gray] (raw) {\textbf{Log hành vi thô}\\ \texttt{2019-Oct.csv}\\ 5.67 GB $\cdot$ 42.45M dòng};
-        \node[pipebox=blue, right=of raw] (s13) {\textbf{1. Làm sạch \& chia tập}\\ Lọc bot + phiên $>30$p\\ Mốc thời gian 17/7/7};
+        \node[pipebox=blue, right=of raw] (s13) {\textbf{1. Làm sạch \& lấy mẫu}\\ Lọc bot $\rightarrow$ mẫu 80k u\\ Phiên $>30$p $\cdot$ 17/7/7};
         \node[pipebox=teal, right=of s13] (s4) {\textbf{2. Phân cụm RFM}\\ K-Means $K{=}4$\\ + tách riêng khách mới};
         \node[pipebox=cyan, right=of s4] (s5) {\textbf{3. Khai phá luật cụm}\\ FP-Growth: 1,261 luật\\ + chuỗi $A{\rightarrow}B$ sạch};
 
@@ -99,17 +99,47 @@
     \begin{itemize}
         \scriptsize
         \setlength{\itemsep}{2.5pt}
-        \item \textbf{Nền móng không nhìn trước tương lai:} Bước 1 chuẩn hóa 10 bảng dữ liệu theo khóa \texttt{(user\_id, split)}, cam kết 0\% rò rỉ thời gian và 0\% cắt đôi phiên đang mua.
+        \item \textbf{Nền móng không nhìn trước tương lai:} Bước 1 chuẩn hóa 10 bảng dữ liệu theo khóa \texttt{(user\_id, split)}, đảm bảo không rò rỉ thời gian và không cắt đôi phiên đang mua.
         \item \textbf{Từ hiểu đám đông đến hiểu cá nhân:} Bước 2--5 biến cụm khách hàng và luật mua kèm thành chiến lược gợi ý lẫn đặc trưng đầu vào cho mô hình học máy 2 tầng.
         \item \textbf{Từ phân tích lỗi đến đột phá:} Bước 6 mổ xẻ điểm yếu của hệ cơ sở, làm bàn đạp cho hai nhánh Mở rộng 1 và Mở rộng 2 ở bước 7.
     \end{itemize}
 \end{frame}
 
 % ======================================================================
-% SLIDE 3: THIẾT KẾ THỰC NGHIỆM (17/7/7)
+% SLIDE 3: BẢN ĐỒ THUẬT TOÁN (VAI TRÒ & CƠ CHẾ)
 % ======================================================================
-\begin{frame}{3. Thiết kế thực nghiệm: cắt theo mốc thời gian 17/7/7}
-    \scriptsize Khác với cách chia ngẫu nhiên theo người dùng, cắt theo mốc thời gian toàn cục mô phỏng đúng áp lực vận hành thật: cùng một tuần phải phục vụ cả khách quen lẫn dòng khách mới tinh lần đầu ghé sàn.
+\begin{frame}{3. Bản đồ thuật toán: vai trò, cơ chế \& lý do phối hợp}
+    \scriptsize Mỗi thuật toán bù giới hạn của bước trước -- công thức \& siêu tham số xem Phụ lục A--B.
+    \vspace{0.55em}
+    \begin{center}
+    \scriptsize
+    \setlength{\tabcolsep}{5pt}
+    \renewcommand{\arraystretch}{1.38}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llll}
+        \toprule
+        \textbf{Thuật toán} & \textbf{Vai trò} & \textbf{Cách hoạt động cốt lõi} & \textbf{Điểm mạnh / giới hạn cần bù} \\
+        \midrule
+        \textbf{K-Means} ($K{=}4$) & Phân khúc & Gom cụm 10 biến RFM chuẩn hóa; tách khách mới ($-1$) & Rõ chiến lược; chưa tự gợi ý SP \\
+        \textbf{FP-Growth} & Luật mua kèm & Tìm tập SP/ngành hay đồng xuất hiện trong giỏ & Dễ giải thích (C1 +25.3\%); phủ $\sim$9.2\% \\
+        \textbf{Chuỗi $A{\rightarrow}B$} & Luật tuần tự & Thống kê chuyển tiếp có thứ tự trong phiên (bỏ tự lặp) & Bắt chiều trước $\rightarrow$ sau; nhạy cặp hiếm \\
+        \textbf{Item-CF} ($\lambda{=}15$) & Lọc tầng 1 & Cosine shrinkage nén cặp ít lượt xem chung & Tốt ở khách quen (16.48\%); sót gu ngầm \\
+        \textbf{ALS} (fold-in) & Lọc tầng 1 & Phân rã ma trận 64 chiều; suy user mới không train lại & Phủ chéo tốt; đứng riêng kém CF \\
+        \textbf{Co-visitation} & Mở rộng 1 & Đồ thị đồng xem \texttt{window=5}, thưởng phiên có mua & Bắt cặp hay so sánh chung phiên \\
+        \textbf{LightGBM} & Xếp hạng tầng 2 & Pha $0.6{\cdot}\text{Ranker} + 0.4{\cdot}\text{Classifier}$ (Top-50, 36 biến) & Học phi tuyến theo cụm/giá; cần tầng 1 \\
+        \bottomrule
+    \end{tabular}%
+    }
+    \end{center}
+    \vspace{0.45em}
+    \scriptsize \textit{$\rightarrow$ Mạch chuyển tiếp: luật cụm giải thích tốt nhưng phủ hẹp $\Rightarrow$ lọc cộng tác tầng 1 phủ rộng $\Rightarrow$ LightGBM tầng 2 xếp hạng theo ngữ cảnh.}
+\end{frame}
+
+% ======================================================================
+% SLIDE 4: THIẾT KẾ THỰC NGHIỆM (17/7/7)
+% ======================================================================
+\begin{frame}{4. Thiết kế thực nghiệm: cắt theo mốc thời gian 17/7/7}
+    \scriptsize Từ 42.30M dòng sạch (3.02M u), nhóm lấy mẫu ngẫu nhiên theo hash \texttt{user\_id} (\texttt{seed=42}) gồm \textbf{80,000 u} (1.12M dòng) để chạy khả thi toàn pipeline; cắt mốc thời gian toàn cục mô phỏng đúng áp lực phục vụ cả khách quen lẫn khách mới.
     \vspace{-0.05em}
     \begin{center}
     \resizebox{0.88\textwidth}{!}{%
@@ -158,59 +188,64 @@
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{lrlr}
         \toprule
-        \textbf{Làm sạch dữ liệu thô} & \textbf{Quy mô} & \textbf{Thách thức trên tập test (80k mẫu)} & \textbf{Tỷ lệ} \\
+        \textbf{Làm sạch full $\rightarrow$ mẫu 80k u (1.12M dòng)} & \textbf{Quy mô} & \textbf{Thách thức trên test (27,069 u)} & \textbf{Tỷ lệ} \\
         \midrule
-        Sau lọc giá $\le 0$ \& 423 tài khoản bot & 42.30M dòng / 3.02M u & Khách quen / khách mới tinh & 54.6\% / 45.4\% \\
-        Phiên vắt qua mốc cắt bị loại, 0\% cắt đôi & 6 / 206,007 phiên -- 0.003\% & Tương tác rơi vào món mới lên kệ & 13.2\% \\
+        Full: sau lọc giá $\le 0$ \& 423 bot & 42.30M / 3.02M u & Khách quen / khách mới tinh & 54.6\% / 45.4\% \\
+        Mẫu 80k: loại phiên vắt mốc (0\% cắt đôi) & 6 / 206,007 phiên & Tương tác vào món mới lên kệ & 13.2\% \\
         \bottomrule
     \end{tabular}%
     }
     \end{table}
     \vspace{-0.25em}
-    \scriptsize \textit{$\rightarrow$ Kiểm định tự động 4 chốt chặn chống rò rỉ -- xem Phụ lục A. Tiếp theo: dữ liệu hành vi bên trong có hình thù ra sao?}
+    \scriptsize \textit{$\rightarrow$ User giao nhau giữa các tuần (tổng duy nhất 79,999 u); 4 chốt kiểm định chống rò rỉ -- xem Phụ lục A.}
 \end{frame}
 
 % ======================================================================
-% SLIDE 4: EDA & TÁI ĐỊNH NGHĨA PHIÊN (>30 PHÚT)
+% SLIDE 5: EDA & TÁI ĐỊNH NGHĨA PHIÊN (>30 PHÚT)
 % ======================================================================
-\begin{frame}{4. Khám phá hành vi \& làm sạch phiên $>30$ phút}
+\begin{frame}{5. Khám phá hành vi \& làm sạch phiên $>30$ phút}
     \begin{columns}[T]
         \column{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth,height=0.50\textheight,keepaspectratio]{figures/01_event_funnel.png}
         \vspace{0.15em}
-        \scriptsize 1,078,060 view $\cdot$ 24,580 cart $\cdot$ 19,539 purchase
+        \scriptsize \textbf{Mẫu 80k:} 1,078,060 view $\cdot$ 24,580 cart $\cdot$ 19,539 purchase
         \vspace{0.25em}
         \begin{flushleft}
-        \scriptsize \textbf{Phát hiện 1 -- tín hiệu cực thưa:} Hơn 96\% dữ liệu chỉ là lượt xem ngầm định; hành vi chốt đơn rất hiếm và phân hóa mạnh $\rightarrow$ \textit{không thể dùng chung một công thức, bắt buộc phải phân khúc khách hàng}.
+        \scriptsize \textbf{Phát hiện 1 -- tín hiệu cực thưa:} Hơn 96\% dữ liệu chỉ là lượt xem ngầm định; hành vi chốt đơn rất hiếm và phân hóa mạnh $\rightarrow$ không thể dùng chung một công thức, bắt buộc phải phân khúc khách hàng.
         \end{flushleft}
 
         \column{0.49\textwidth}
+        \vspace{0.2em}
         \centering
-        \includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{figures/07_session_duration_comparison.png}
-        \vspace{0.15em}
-        \scriptsize
-        \setlength{\tabcolsep}{4pt}
+        {\scriptsize \textbf{Train mẫu 80k (51,864 u): gốc vs. mới $>30$p}\par}
+        \vspace{0.35em}
+        {\scriptsize\renewcommand{\arraystretch}{1.18}%
+        \setlength{\tabcolsep}{4.5pt}%
         \begin{tabular}{lrr}
             \toprule
-            \textbf{Tập train 01--17/10} & \textbf{Phiên gốc} & \textbf{Tách $>30$p} \\
+            \textbf{Chỉ tiêu (tập Train)} & \textbf{Phiên gốc} & \textbf{Mới ($>30$p)} \\
             \midrule
             Tổng số phiên & 132,645 & 112,303 \\
-            Thời lượng TB / median (s) & 848 / 68 & 354 / 102 \\
+            Thời lượng trung bình (s) & 848 & 354 \\
+            Thời lượng tối đa (max) & 15.6 ngày & 4.15 giờ \\
+            Thời lượng trung vị (s) & 68 & 102 \\
+            Phiên chỉ 1 sự kiện & 34.0\% & 29.6\% \\
+            Số sự kiện / phiên (TB) & 4.65 & 5.49 \\
             Tỷ lệ phiên có mua hàng & 7.03\% & 7.67\% \\
             \bottomrule
-        \end{tabular}
-        \vspace{0.25em}
+        \end{tabular}}
+        \vspace{0.45em}
         \begin{flushleft}
-        \scriptsize \textbf{Phát hiện 2 -- nhiễu phiên treo:} Khách mở tab bỏ qua đêm làm phiên gốc kéo dài ảo. Ngắt mốc nghỉ $>$30 phút trả lại đúng từng ``lần đi chợ'' thật, giữ giỏ hàng sạch cho bước khai phá luật.
+        \scriptsize \textbf{Phát hiện 2 -- phiên có thời lượng bất thường:} Có phiên bị treo tới 15.6 ngày nhưng cũng có nhiều phiên chỉ có 1 sự kiện. Đặt mốc nghỉ $>$30p vừa gộp mảnh vụn (median tăng) vừa cắt đuôi ảo (TB $-58\%$, max giảm 90$\times$), giữ giỏ hàng sạch để khai phá luật.
         \end{flushleft}
     \end{columns}
 \end{frame}
 
 % ======================================================================
-% SLIDE 5: CHỌN SỐ CỤM K=4
+% SLIDE 6: CHỌN SỐ CỤM K=4
 % ======================================================================
-\begin{frame}{5. Phân khúc khách hàng: vì sao là $K=4$?}
+\begin{frame}{6. Phân khúc khách hàng: vì sao là $K=4$?}
     \vspace{-0.35em}
     \begin{center}
         \includegraphics[width=0.98\textwidth,height=0.41\textheight,keepaspectratio]{figures/01_elbow_silhouette_comparison.png}
@@ -231,16 +266,16 @@
         Cả K-Means lẫn GMM cùng chạm đáy tốt nhất 1.082 tại $K=4 \rightarrow$ 4 cụm vừa chặt bên trong vừa tách rõ nhau.
     \end{columns}
     \vspace{0.1em}
-    \begin{block}{Góc nhìn nghiên cứu: vì sao loại $K=2$ và DBSCAN?}
+    \begin{block}{Góc nhìn nghiên cứu: vì sao loại $K=2$ và chọn K-Means thay vì GMM?}
         \scriptsize
-        $K=2$ gom chung nhóm \textit{bỏ giỏ} với \textit{VIP}; còn DBSCAN bị dính cụm trên miền RFM liên tục 10 chiều và không sinh tâm cụm để tính khoảng cách cho tầng học máy.
+        $K=2$ gom chung nhóm \textit{bỏ giỏ} với \textit{VIP}; còn GMM có Silhouette rơi sâu dưới 0.22 khi $K>2$, trong khi K-Means tách cụm rõ hơn và cung cấp sẵn khoảng cách tâm cụm gọn nhẹ cho tầng học máy.
     \end{block}
 \end{frame}
 
 % ======================================================================
-% SLIDE 6: CHÂN DUNG 4 CỤM KHÁCH HÀNG
+% SLIDE 7: CHÂN DUNG 4 CỤM KHÁCH HÀNG
 % ======================================================================
-\begin{frame}{6. Chân dung 4 cụm khách hàng \& chiến lược riêng}
+\begin{frame}{7. Chân dung 4 cụm khách hàng \& chiến lược riêng}
     \begin{columns}[c]
         \column{0.39\textwidth}
         \centering
@@ -271,9 +306,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 7: LUẬT KẾT HỢP THEO CỤM & ĐIỂM NGHẼN ĐỘ PHỦ
+% SLIDE 8: LUẬT KẾT HỢP THEO CỤM & ĐIỂM NGHẼN ĐỘ PHỦ
 % ======================================================================
-\begin{frame}{7. Luật kết hợp theo cụm: giá trị giải thích \& điểm nghẽn}
+\begin{frame}{8. Luật kết hợp theo cụm: giá trị giải thích \& điểm nghẽn}
     \begin{columns}[c]
         \column{0.56\textwidth}
         \centering
@@ -304,9 +339,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 8: KIẾN TRÚC KHUYẾN NGHỊ 2 TẦNG
+% SLIDE 9: KIẾN TRÚC KHUYẾN NGHỊ 2 TẦNG
 % ======================================================================
-\begin{frame}{8. Kiến trúc khuyến nghị 2 tầng: phủ rộng rồi chấm kỹ}
+\begin{frame}{9. Kiến trúc khuyến nghị 2 tầng: phủ rộng rồi chấm kỹ}
     \scriptsize
     Mô phỏng đúng chuẩn công nghiệp trên các sàn lớn: tầng 1 quét nhanh toàn bộ 55,070 sản phẩm train để lọc ra 50 ứng viên sáng giá nhất, sau đó tầng 2 mới dùng mô hình học máy soi kỹ từng đặc trưng ngữ cảnh để chốt Top-20.
     \vspace{0.3em}
@@ -335,9 +370,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 9: KẾT QUẢ ĐÁNH GIÁ 5 MÔ HÌNH (DISCOVERY)
+% SLIDE 10: KẾT QUẢ ĐÁNH GIÁ 5 MÔ HÌNH (DISCOVERY)
 % ======================================================================
-\begin{frame}{9. Kết quả thực nghiệm -- Discovery: sức mạnh học phi tuyến}
+\begin{frame}{10. Kết quả thực nghiệm -- Discovery: sức mạnh học phi tuyến}
     \begin{table}
     \centering
     \scriptsize
@@ -371,9 +406,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 10: GIẢI MÃ LIGHTGBM (FEATURE IMPORTANCE)
+% SLIDE 11: GIẢI MÃ LIGHTGBM (FEATURE IMPORTANCE)
 % ======================================================================
-\begin{frame}{10. Giải mã LightGBM: mô hình thực sự nhìn vào đâu?}
+\begin{frame}{11. Giải mã LightGBM: mô hình thực sự nhìn vào đâu?}
     \begin{columns}[c]
         \column{0.55\textwidth}
         \centering
@@ -397,9 +432,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 11: PHÂN TÍCH LỖI & BÀN ĐẠP CHO 2 HƯỚNG MỞ RỘNG
+% SLIDE 12: PHÂN TÍCH LỖI & BÀN ĐẠP CHO 2 HƯỚNG MỞ RỘNG
 % ======================================================================
-\begin{frame}{11. Mổ xẻ lỗi theo độ dày lịch sử \& động lực đào sâu}
+\begin{frame}{12. Mổ xẻ lỗi theo độ dày lịch sử \& động lực đào sâu}
     \begin{columns}[c]
         \column{0.60\textwidth}
         \centering
@@ -423,9 +458,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 12: MỞ RỘNG 1 - DISCOVERY
+% SLIDE 13: MỞ RỘNG 1 - DISCOVERY
 % ======================================================================
-\begin{frame}{12. Mở rộng 1: ý định phiên \& xu hướng 7d}
+\begin{frame}{13. Mở rộng 1: ý định phiên \& xu hướng 7d}
     \scriptsize \textbf{Giả thuyết nghiên cứu} cho ô \textit{``Có thể bạn cũng thích''}, cấm lặp món cũ: lịch sử dài hạn dễ bỏ lỡ các món khách hay đặt lên bàn cân cùng lúc hoặc mẫu hàng vừa ``lên ngôi'' sát tuần dự đoán.
     \vspace{-0.15em}
     \begin{table}
@@ -458,9 +493,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 13: MỞ RỘNG 2 - RE-ENGAGEMENT
+% SLIDE 14: MỞ RỘNG 2 - RE-ENGAGEMENT
 % ======================================================================
-\begin{frame}{13. Mở rộng 2: nhắc lại đúng lúc}
+\begin{frame}{14. Mở rộng 2: nhắc lại đúng lúc}
     \scriptsize \textbf{Quan sát thực tế từ dữ liệu:} Với đồ điện tử và gia dụng, khách hiếm khi mua ngay lần xem đầu -- thống kê tập test cho thấy 37.8\% khách quen, tức 5,589 / 14,792 người, quay lại xem chính sản phẩm tuần trước!
     \vspace{0.15em}
     \begin{alertblock}{Khác biệt nghiệp vụ -- không so trực tiếp với Mở rộng 1}
@@ -486,16 +521,16 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 14: LIVE DEMO STREAMLIT & CÂU CHUYỆN KHÁCH HÀNG THẬT
+% SLIDE 15: LIVE DEMO STREAMLIT & CÂU CHUYỆN KHÁCH HÀNG THẬT
 % ======================================================================
-\begin{frame}{14. Kiểm chứng thực tế: Streamlit \& câu chuyện khách thật}
+\begin{frame}{15. Kiểm chứng thực tế: Streamlit \& câu chuyện khách thật}
     \begin{columns}[T]
         \column{0.46\textwidth}
         \scriptsize
         \textbf{Hệ thống backtesting 4 tab tương tác:}
         \begin{itemize}
             \setlength{\itemsep}{4pt}
-            \item \textbf{Tab 1 -- toàn cảnh \& cụm:} Kiểm tra nhanh \texttt{79,999} người dùng, \texttt{74,675} sản phẩm, phễu chuyển đổi, hiệu quả tách phiên $>30$ phút và chân dung 4 cụm RFM.
+            \item \textbf{Tab 1 -- toàn cảnh \& cụm:} Kiểm tra nhanh \texttt{79,999} người dùng (mẫu 80k), \texttt{74,675} sản phẩm, phễu chuyển đổi, hiệu quả tách phiên $>30$ phút và chân dung 4 cụm RFM.
             \item \textbf{Tab 2 -- kho luật theo cụm:} Lọc động 1,261 luật FP-Growth \& 2,927 chuỗi $A \rightarrow B$ sạch theo từng cụm và ngưỡng lift.
             \item \textbf{Tab 3 -- đối chiếu mô hình:} So sánh 5 mô hình ở $K=5,10,20$ trên 5 lát cắt khách hàng kèm 20 ca đúng/sai điển hình.
         \end{itemize}
@@ -519,9 +554,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 15: ĐÚC KẾT NGHIÊN CỨU & GIỚI HẠN / HƯỚNG MỞ RỘNG
+% SLIDE 16: ĐÚC KẾT NGHIÊN CỨU & GIỚI HẠN / HƯỚNG MỞ RỘNG
 % ======================================================================
-\begin{frame}{15. Đúc kết 4 phát hiện nghiên cứu \& hướng phát triển}
+\begin{frame}{16. Đúc kết 4 phát hiện nghiên cứu \& hướng phát triển}
     \begin{columns}[T]
         \column{0.53\textwidth}
         \begin{block}{Trả lời 4 câu hỏi nghiên cứu}
@@ -548,9 +583,9 @@
 \end{frame}
 
 % ======================================================================
-% SLIDE 16: PHÂN CÔNG & ĐÓNG GÓP NHÓM
+% SLIDE 17: PHÂN CÔNG & ĐÓNG GÓP NHÓM
 % ======================================================================
-\begin{frame}{16. Phân công \& đóng góp nhóm -- 20\% mỗi thành viên}
+\begin{frame}{17. Phân công \& đóng góp nhóm -- 20\% mỗi thành viên}
     \begin{table}
     \centering
     \scriptsize
@@ -562,7 +597,7 @@
         \midrule
         \textbf{Hoàng Công} & Leader & Thiết kế \texttt{DATA\_CONTRACT.md}, EDA, khung đánh giá \& mổ xẻ lỗi, nghiên cứu Mở rộng 1 \& 2, ứng dụng Streamlit 4 tab, tổng hợp báo cáo \& slide. \\
         \textbf{Hải Anh} & TV1 & Quy trình làm sạch 5.67 GB log thô, lọc bot, tái định nghĩa phiên $>30$ phút, chia tập theo mốc thời gian 17/7/7 và bộ kiểm định chống rò rỉ tự động. \\
-        \textbf{Công Anh} & TV2 & Phân cụm hành vi RFM $K{=}4$, đối chiếu GMM/DBSCAN, tách cụm $-1$ khách mới và mô hình xếp hạng tầng 2 LightGBM reranker 36 đặc trưng. \\
+        \textbf{Công Anh} & TV2 & Phân cụm hành vi RFM $K{=}4$, đối chiếu GMM, tách cụm $-1$ khách mới và mô hình xếp hạng tầng 2 LightGBM reranker 36 đặc trưng. \\
         \textbf{Huy Hoàng} & TV3 & Khai phá 1,261 luật FP-Growth \& 2,927 chuỗi tuần tự $A \rightarrow B$ sạch tự lặp, bộ chấm điểm luật nhiều vế \texttt{issubset} và thực nghiệm ablation study. \\
         \textbf{Minh Huy} & TV4 & Truy xuất tầng 1 trên 55,070 sản phẩm train: Item-CF nén shrinkage $\lambda{=}15$, ALS fold-in và tổ hợp hybrid Top-50. \\
         \bottomrule
@@ -595,8 +630,8 @@
         \textbf{Làm sạch \& chia tập \texttt{17/7/7} -- \texttt{seed=42}:}
         \begin{itemize}
             \setlength{\itemsep}{2.5pt}
-            \item Loại giá $\le 0$: 68,673 dòng \& 423 bot: 81,675 dòng $\rightarrow$ còn 42.30M dòng / 3.02M users.
-            \item Mẫu 80k users: loại đúng 6 / 206,007 phiên vắt qua mốc cắt \texttt{18/10} \& \texttt{25/10 00:00 UTC} $\rightarrow$ 0\% cắt ngang phiên.
+            \item \textbf{Full:} loại giá $\le 0$ (68,673) \& 423 bot (81,675) $\rightarrow$ 42.30M dòng / 3.02M u.
+            \item \textbf{Lấy mẫu 80k u} (hash \texttt{user\_id}, \texttt{seed=42}, không nhìn tương lai): 1.12M dòng, 206,007 phiên; loại 6 phiên vắt mốc \texttt{18/10} \& \texttt{25/10 00:00 UTC} (0\% cắt đôi) $\rightarrow$ 79,999 u duy nhất giao nhau 3 tập.
             \item \textbf{Val 18--24/10:} 13,904 warm (46.7\%) / 15,858 new (53.3\%).
             \item \textbf{Test 25--31/10:} 14,792 warm (54.6\%) / 12,277 new (45.4\%).
             \item \textbf{Catalog 74,675 items:} frequent $\ge 10$: 10,131 $\cdot$ rare 1--9: 44,939 $\cdot$ unseen 0: 19,605. Phủ cặp đáp án test: 65.5\% / 21.0\% / 13.2\%.

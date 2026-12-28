@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eCom RecSys Demo — Nhóm 13</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ecom_demo_theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">eCom RecSys Demo</div>
+          <div class="brand-sub">Nhóm 13 · Global Split 17/7/7</div>
+        </div>
+      </div>
+
+      <nav class="tab-nav" id="tab-nav" aria-label="Điều hướng chính">
+        <button type="button" class="tab-pill active" data-tab="backtest">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          <span>User Backtesting</span>
+        </button>
+        <button type="button" class="tab-pill" data-tab="overview">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>Tổng quan &amp; Cụm</span>
+        </button>
+        <button type="button" class="tab-pill" data-tab="rules">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Luật &amp; Chuỗi</span>
+        </button>
+        <button type="button" class="tab-pill" data-tab="benchmark">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span>Benchmark</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="health-wrap">
+          <button type="button" class="status-pill" id="health-btn" aria-expanded="false" aria-controls="health-popover">
+            <span class="status-dot"></span>
+            <span id="health-label">Đang nạp...</span>
+          </button>
+          <div class="health-popover hidden" id="health-popover" role="dialog" aria-label="Trạng thái Data Contract"></div>
+        </div>
+
+        <div class="k-switch" id="topbar-k" role="group" aria-label="Chọn Top-K">
+          <span class="k-switch-label">Top-K</span>
+          <button type="button" class="k-btn" data-k="5">5</button>
+          <button type="button" class="k-btn active" data-k="10">10</button>
+          <button type="button" class="k-btn" data-k="20">20</button>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng / Tối">
+          <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="view-backtest" class="tab-view active" aria-label="User Backtesting">
+      <div class="loading-skeleton">Đang tải dữ liệu Backtesting...</div>
+    </section>
+
+    <section id="view-overview" class="tab-view" aria-label="Tổng quan & Cụm">
+      <div class="loading-skeleton">Đang tải dữ liệu Tổng quan...</div>
+    </section>
+
+    <section id="view-rules" class="tab-view" aria-label="Luật kết hợp & Chuỗi">
+      <div class="loading-skeleton">Đang tải Luật FP-Growth &amp; Chuỗi chuyển tiếp...</div>
+    </section>
+
+    <section id="view-benchmark" class="tab-view" aria-label="Benchmark Mô hình">
+      <div class="loading-skeleton">Đang tải Benchmark mô hình...</div>
+    </section>
+  </main>
+
+  <div id="chart-tooltip" class="chart-tooltip hidden" role="tooltip"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/charts.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

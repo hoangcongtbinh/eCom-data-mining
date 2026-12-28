@@ -1,0 +1,2841 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khai phá hành vi mua sắm trực tuyến &amp; hệ khuyến nghị hybrid — Nhóm 13</title>
+  <style>
+    /* ============================================================
+       DESIGN SYSTEM — MODERN FLAT ACADEMIC DECK (1280×720, 16:9)
+       ============================================================ */
+    :root {
+      --slide-w: 1280px;
+      --slide-h: 720px;
+
+      /* Light theme (default) */
+      --stage-bg: #e9eef5;
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-2: #334155;
+      --muted: #64748b;
+      --code-bg: #f1f5f9;
+      --code-fg: #0f172a;
+      --chart-frame-bg: #ffffff;
+      --chart-frame-border: #e2e8f0;
+      --table-stripe: #f8fafc;
+      --table-head-bg: #f1f5f9;
+      --table-highlight: #eff6ff;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+      --nav-border: #cbd5e1;
+      --nav-hover: #f1f5f9;
+      --overlay-bg: rgba(15, 23, 42, 0.72);
+      --cover-bg: #0f172a;
+      --cover-surface: #1e293b;
+      --cover-border: #334155;
+
+      /* Semantic flat palette */
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-bd: #bfdbfe;
+      --blue-ink: #1d4ed8;
+
+      --teal: #0d9488;
+      --teal-bg: #f0fdfa;
+      --teal-bd: #99f6e4;
+      --teal-ink: #0f766e;
+
+      --sky: #0284c7;
+      --sky-bg: #f0f9ff;
+      --sky-bd: #bae6fd;
+      --sky-ink: #0369a1;
+
+      --violet: #7c3aed;
+      --violet-bg: #f5f3ff;
+      --violet-bd: #ddd6fe;
+      --violet-ink: #6d28d9;
+
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-bd: #fde68a;
+      --amber-ink: #b45309;
+
+      --rose: #e11d48;
+      --rose-bg: #fff1f2;
+      --rose-bd: #fecdd3;
+      --rose-ink: #be123c;
+
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --emerald-bd: #a7f3d0;
+      --emerald-ink: #047857;
+
+      --slate: #475569;
+      --slate-bg: #f1f5f9;
+      --slate-bd: #cbd5e1;
+      --slate-ink: #334155;
+
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "Consolas", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --stage-bg: #030712;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #172033;
+      --border: #334155;
+      --border-strong: #475569;
+      --text: #f1f5f9;
+      --text-2: #cbd5e1;
+      --muted: #94a3b8;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+      --chart-frame-bg: #ffffff;
+      --chart-frame-border: #334155;
+      --table-stripe: #162033;
+      --table-head-bg: #1e293b;
+      --table-highlight: rgba(37, 99, 235, 0.22);
+      --nav-bg: rgba(15, 23, 42, 0.94);
+      --nav-border: #334155;
+      --nav-hover: #1e293b;
+      --overlay-bg: rgba(2, 6, 23, 0.85);
+      --cover-bg: #090f1d;
+      --cover-surface: #162033;
+      --cover-border: #2a3a54;
+
+      --blue-bg: rgba(37, 99, 235, 0.16);
+      --blue-bd: rgba(96, 165, 250, 0.42);
+      --blue-ink: #93c5fd;
+
+      --teal-bg: rgba(13, 148, 136, 0.16);
+      --teal-bd: rgba(45, 212, 191, 0.38);
+      --teal-ink: #5eead4;
+
+      --sky-bg: rgba(2, 132, 199, 0.16);
+      --sky-bd: rgba(56, 189, 248, 0.38);
+      --sky-ink: #7dd3fc;
+
+      --violet-bg: rgba(124, 58, 237, 0.18);
+      --violet-bd: rgba(167, 139, 250, 0.42);
+      --violet-ink: #c4b5fd;
+
+      --amber-bg: rgba(217, 119, 6, 0.16);
+      --amber-bd: rgba(251, 191, 36, 0.40);
+      --amber-ink: #fcd34d;
+
+      --rose-bg: rgba(225, 29, 72, 0.16);
+      --rose-bd: rgba(251, 113, 133, 0.42);
+      --rose-ink: #fda4af;
+
+      --emerald-bg: rgba(5, 150, 105, 0.16);
+      --emerald-bd: rgba(52, 211, 153, 0.40);
+      --emerald-ink: #6ee7b7;
+
+      --slate-bg: rgba(100, 116, 139, 0.18);
+      --slate-bd: rgba(148, 163, 184, 0.35);
+      --slate-ink: #cbd5e1;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Base presentation scale at 100% browser zoom (Ctrl +/- scales naturally) */
+    html { font-size: 19.5px; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    #deck {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    /* Progress bar fixed to true bottom edge of viewport */
+    #progress-track {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3.5px;
+      background: transparent;
+      z-index: 95;
+      pointer-events: none;
+    }
+    #progress-track.on-cover {
+      opacity: 0;
+    }
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width 0.25s ease;
+    }
+
+    /* Individual slide — true full-screen fluid web layout */
+    .slide {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      display: none;
+      flex-direction: column;
+      background: var(--bg);
+      padding: 1.75rem clamp(28px, 4vw, 64px) 62px clamp(28px, 4vw, 64px);
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    /* Header — flat, crisp, left accent pill + bottom hairline */
+    .s-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1.25rem;
+      padding-bottom: 0.875rem;
+      border-bottom: 1.5px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .s-head-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .s-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .s-eyebrow .dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 2px;
+      background: var(--blue);
+      display: inline-block;
+    }
+    .dot.teal { background: var(--teal); }
+    .dot.sky { background: var(--sky); }
+    .dot.violet { background: var(--violet); }
+    .dot.amber { background: var(--amber); }
+    .dot.rose { background: var(--rose); }
+    .dot.emerald { background: var(--emerald); }
+    .dot.slate { background: var(--slate); }
+
+    .s-head h2 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .s-tag {
+      flex-shrink: 0;
+      align-self: center;
+      padding: 0.3125rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+    .s-tag.blue { background: var(--blue-bg); border-color: var(--blue-bd); color: var(--blue-ink); }
+    .s-tag.teal { background: var(--teal-bg); border-color: var(--teal-bd); color: var(--teal-ink); }
+    .s-tag.sky { background: var(--sky-bg); border-color: var(--sky-bd); color: var(--sky-ink); }
+    .s-tag.violet { background: var(--violet-bg); border-color: var(--violet-bd); color: var(--violet-ink); }
+    .s-tag.amber { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-ink); }
+    .s-tag.rose { background: var(--rose-bg); border-color: var(--rose-bd); color: var(--rose-ink); }
+    .s-tag.emerald { background: var(--emerald-bg); border-color: var(--emerald-bd); color: var(--emerald-ink); }
+
+    /* Body */
+    .s-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+      padding-top: 1rem;
+      padding-bottom: 0.75rem;
+    }
+
+    .s-body.center-v {
+      justify-content: center;
+    }
+
+    /* Footer — ultra clean flat hairline */
+    .s-foot {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.625rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .s-foot strong { color: var(--text-2); font-weight: 600; }
+    .s-foot .f-meta { display: flex; align-items: center; gap: 0.875rem; }
+    .s-foot .f-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-2);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.125rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7188rem;
+    }
+
+    /* Inline typography helpers */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border: 1px solid var(--border);
+      padding: 0.0625rem 0.375rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .lead {
+      font-size: 0.9688rem;
+      line-height: 1.48;
+      color: var(--text-2);
+    }
+    .lead strong { color: var(--text); }
+
+    .small-note {
+      font-size: 0.8125rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+    .small-note strong { color: var(--text-2); }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.875rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+    .split-48-52 { display: grid; grid-template-columns: 48fr 52fr; gap: 1.125rem; align-items: stretch; }
+    .split-40-60 { display: grid; grid-template-columns: 40fr 60fr; gap: 1.125rem; align-items: center; }
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 1.125rem; align-items: center; }
+    .split-56-44 { display: grid; grid-template-columns: 56fr 44fr; gap: 1.125rem; align-items: center; }
+    .split-46-54 { display: grid; grid-template-columns: 46fr 54fr; gap: 1.125rem; align-items: stretch; }
+    .split-54-46 { display: grid; grid-template-columns: 54fr 46fr; gap: 1.125rem; align-items: stretch; }
+    .split-49-49 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.125rem; align-items: stretch; }
+
+    .grow { flex: 1; min-height: 0; }
+
+    /* Flat cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.875rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .card.compact { padding: 0.6875rem 0.875rem; gap: 0.375rem; }
+
+    .card.accent-blue, .card.top-blue { background: var(--blue-bg); border-color: var(--blue-bd); }
+    .card.accent-teal, .card.top-teal { background: var(--teal-bg); border-color: var(--teal-bd); }
+    .card.accent-sky, .card.top-sky { background: var(--sky-bg); border-color: var(--sky-bd); }
+    .card.accent-violet, .card.top-violet { background: var(--violet-bg); border-color: var(--violet-bd); }
+    .card.accent-amber, .card.top-amber { background: var(--amber-bg); border-color: var(--amber-bd); }
+    .card.accent-rose, .card.top-rose { background: var(--rose-bg); border-color: var(--rose-bd); }
+    .card.accent-emerald, .card.top-emerald { background: var(--emerald-bg); border-color: var(--emerald-bd); }
+    .card.accent-slate, .card.top-slate { background: var(--slate-bg); border-color: var(--slate-bd); }
+
+    .card-title {
+      font-size: 0.9062rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card.accent-blue .card-title, .card.top-blue .card-title { color: var(--blue-ink); }
+    .card.accent-teal .card-title, .card.top-teal .card-title { color: var(--teal-ink); }
+    .card.accent-sky .card-title, .card.top-sky .card-title { color: var(--sky-ink); }
+    .card.accent-violet .card-title, .card.top-violet .card-title { color: var(--violet-ink); }
+    .card.accent-amber .card-title, .card.top-amber .card-title { color: var(--amber-ink); }
+    .card.accent-rose .card-title, .card.top-rose .card-title { color: var(--rose-ink); }
+    .card.accent-emerald .card-title, .card.top-emerald .card-title { color: var(--emerald-ink); }
+    .card.accent-slate .card-title, .card.top-slate .card-title { color: var(--slate-ink); }
+
+    .card p, .card li {
+      font-size: 0.8438rem;
+      line-height: 1.46;
+      color: var(--text-2);
+    }
+    .card strong { color: var(--text); }
+
+    .card.dense p, .card.dense li {
+      font-size: 0.7875rem;
+      line-height: 1.42;
+    }
+
+    ul.clean, ol.clean {
+      padding-left: 1.125rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+    ul.clean.tight, ol.clean.tight { gap: 0.25rem; }
+    ul.clean li::marker { color: var(--blue); }
+    .accent-teal ul.clean li::marker { color: var(--teal); }
+    .accent-amber ul.clean li::marker { color: var(--amber); }
+    .accent-rose ul.clean li::marker { color: var(--rose); }
+    .accent-violet ul.clean li::marker { color: var(--violet); }
+    .accent-emerald ul.clean li::marker { color: var(--emerald); }
+    .accent-sky ul.clean li::marker { color: var(--sky); }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3125rem;
+      padding: 0.125rem 0.5625rem;
+      border-radius: 999px;
+      font-size: 0.7188rem;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill.blue { background: var(--blue-bg); color: var(--blue-ink); border-color: var(--blue-bd); }
+    .pill.teal { background: var(--teal-bg); color: var(--teal-ink); border-color: var(--teal-bd); }
+    .pill.sky { background: var(--sky-bg); color: var(--sky-ink); border-color: var(--sky-bd); }
+    .pill.violet { background: var(--violet-bg); color: var(--violet-ink); border-color: var(--violet-bd); }
+    .pill.amber { background: var(--amber-bg); color: var(--amber-ink); border-color: var(--amber-bd); }
+    .pill.rose { background: var(--rose-bg); color: var(--rose-ink); border-color: var(--rose-bd); }
+    .pill.emerald { background: var(--emerald-bg); color: var(--emerald-ink); border-color: var(--emerald-bd); }
+    .pill.slate { background: var(--slate-bg); color: var(--slate-ink); border-color: var(--slate-bd); }
+
+    /* KPI Stat strip */
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.9375rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.1875rem;
+    }
+    .kpi .kpi-val {
+      font-size: 1.625rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .kpi.blue .kpi-val { color: var(--blue-ink); }
+    .kpi.teal .kpi-val { color: var(--teal-ink); }
+    .kpi.sky .kpi-val { color: var(--sky-ink); }
+    .kpi.violet .kpi-val { color: var(--violet-ink); }
+    .kpi.amber .kpi-val { color: var(--amber-ink); }
+    .kpi.rose .kpi-val { color: var(--rose-ink); }
+    .kpi.emerald .kpi-val { color: var(--emerald-ink); }
+    .kpi .kpi-lbl {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Callout bar */
+    .callout {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6875rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.8438rem;
+      line-height: 1.42;
+      color: var(--text-2);
+    }
+    .callout strong { color: var(--text); }
+    .callout.blue { background: var(--blue-bg); border-color: var(--blue-bd); }
+    .callout.teal { background: var(--teal-bg); border-color: var(--teal-bd); }
+    .callout.violet { background: var(--violet-bg); border-color: var(--violet-bd); }
+    .callout.amber { background: var(--amber-bg); border-color: var(--amber-bd); }
+    .callout.rose { background: var(--rose-bg); border-color: var(--rose-bd); }
+    .callout.emerald { background: var(--emerald-bg); border-color: var(--emerald-bd); }
+
+    /* Flat data table */
+    .tbl-wrap {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    table.flat {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.825rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.flat thead th {
+      background: var(--table-head-bg);
+      color: var(--text);
+      font-weight: 700;
+      text-align: left;
+      padding: 0.5625rem 0.75rem;
+      border-bottom: 1.5px solid var(--border-strong);
+      font-size: 0.7625rem;
+      line-height: 1.28;
+    }
+    table.flat thead th.r, table.flat tbody td.r { text-align: right; }
+    table.flat thead th.c, table.flat tbody td.c { text-align: center; }
+
+    table.flat thead tr.sub-head th {
+      border-top: 1px solid var(--border);
+      padding: 0.375rem 0.75rem;
+      font-size: 0.7375rem;
+      color: var(--muted);
+    }
+
+    table.flat tbody td {
+      padding: 0.5312rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-2);
+      vertical-align: middle;
+      line-height: 1.38;
+    }
+    table.flat tbody tr:last-child td { border-bottom: none; }
+    table.flat tbody tr:nth-child(even) td { background: var(--table-stripe); }
+
+    table.flat tbody tr.hl td {
+      background: var(--table-highlight) !important;
+      color: var(--text);
+      font-weight: 600;
+    }
+    table.flat tbody tr.hl-violet td {
+      background: var(--violet-bg) !important;
+      color: var(--text);
+      font-weight: 600;
+    }
+    table.flat tbody tr.hl-emerald td {
+      background: var(--emerald-bg) !important;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    table.flat.compact thead th { padding: 0.4375rem 0.625rem; font-size: 0.7375rem; }
+    table.flat.compact tbody td { padding: 0.4062rem 0.625rem; font-size: 0.7625rem; }
+
+    /* Chart image wrapper — always crisp white background even in dark mode */
+    .fig-frame {
+      background: var(--chart-frame-bg);
+      border: 1px solid var(--chart-frame-border);
+      border-radius: 10px;
+      padding: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .fig-frame img {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    /* Diagram SVG wrapper */
+    .svg-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.875rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .svg-frame svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* ============================================================
+       COVER & CLOSING SLIDES
+       ============================================================ */
+    .slide.cover {
+      background: var(--cover-bg);
+      color: #f8fafc;
+      padding: clamp(36px, 5.5vh, 66px) clamp(36px, 5.2vw, 80px) 70px clamp(36px, 5.2vw, 80px);
+      justify-content: space-between;
+    }
+
+    .cover-accent-strip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1fr 1fr 0.8fr;
+    }
+    .cover-accent-strip span:nth-child(1) { background: #3b82f6; }
+    .cover-accent-strip span:nth-child(2) { background: #14b8a6; }
+    .cover-accent-strip span:nth-child(3) { background: #8b5cf6; }
+    .cover-accent-strip span:nth-child(4) { background: #f59e0b; }
+    .cover-accent-strip span:nth-child(5) { background: #f43f5e; }
+
+    .cover-geo {
+      position: absolute;
+      right: clamp(28px, 4.5vw, 72px);
+      top: 50%;
+      transform: translateY(-54%);
+      width: clamp(250px, 24vw, 350px);
+      height: auto;
+      opacity: 0.92;
+      pointer-events: none;
+    }
+
+    .cover-top {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .cover-badge {
+      padding: 0.375rem 0.875rem;
+      border-radius: 999px;
+      font-size: 0.7812rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+    }
+    .cover-course {
+      font-size: 0.8438rem;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .cover-main {
+      max-width: clamp(720px, 60vw, 1140px);
+      display: flex;
+      flex-direction: column;
+      gap: 1.125rem;
+      z-index: 2;
+    }
+    .cover-main h1 {
+      font-size: 2.875rem;
+      font-weight: 800;
+      line-height: 1.13;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    .cover-main h1 .hl { color: #60a5fa; }
+    .cover-sub {
+      font-size: 1.25rem;
+      color: #cbd5e1;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+    }
+    .cover-sub .sub-dot {
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 3px;
+      background: #14b8a6;
+      display: inline-block;
+    }
+
+    .cover-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.625rem;
+      margin-top: 0.375rem;
+    }
+    .cover-pill {
+      background: var(--cover-surface);
+      border: 1px solid var(--cover-border);
+      border-radius: 8px;
+      padding: 0.5rem 0.875rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.0625rem;
+    }
+    .cover-pill b { font-size: 0.9375rem; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .cover-pill span { font-size: 0.7188rem; color: #94a3b8; }
+
+    .cover-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-top: 1px solid var(--cover-border);
+      padding-top: 1.25rem;
+      z-index: 2;
+    }
+    .cover-author {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1875rem;
+    }
+    .cover-author strong { font-size: 1.125rem; color: #f8fafc; }
+    .cover-author span { font-size: 0.8438rem; color: #94a3b8; }
+    .cover-date {
+      font-family: var(--font-mono);
+      font-size: 0.8438rem;
+      color: #cbd5e1;
+      background: var(--cover-surface);
+      border: 1px solid var(--cover-border);
+      padding: 0.375rem 0.875rem;
+      border-radius: 6px;
+    }
+
+    /* Quick jump buttons on Closing slide */
+    .qa-links {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 1.125rem;
+    }
+    .qa-btn {
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      padding: 0.5625rem 1.125rem;
+      border-radius: 8px;
+      background: var(--cover-surface);
+      color: #e2e8f0;
+      border: 1px solid var(--cover-border);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .qa-btn:hover {
+      border-color: #60a5fa;
+      background: rgba(59, 130, 246, 0.22);
+      color: #ffffff;
+    }
+
+    /* Stacked bar for Slide 14 */
+    .stack-bar {
+      width: 100%;
+      height: 2.125rem;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border-strong);
+      font-size: 0.7812rem;
+      font-weight: 700;
+    }
+    .stack-seg-a {
+      width: 53%;
+      background: var(--violet);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stack-seg-b {
+      width: 47%;
+      background: var(--teal);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Mini pipeline ribbon for Slide 9 */
+    .ribbon {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 0.625rem;
+    }
+    .rib-step {
+      border-radius: 10px;
+      padding: 0.625rem 0.875rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .rib-step strong { font-size: 0.8438rem; color: var(--text); }
+    .rib-step span { font-size: 0.75rem; color: var(--muted); }
+    .rib-step .big { font-family: var(--font-mono); font-size: 1.0625rem; font-weight: 800; }
+    .rib-arrow { font-size: 1.25rem; font-weight: 800; color: var(--muted); }
+
+    /* Case study timeline steps (Slide 15) */
+    .cs-step {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+      padding: 0.625rem 0.75rem;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .cs-num {
+      flex-shrink: 0;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: #ffffff;
+      background: var(--teal);
+    }
+    .cs-num.blue { background: var(--blue); }
+    .cs-num.emerald { background: var(--emerald); }
+
+    /* Avatar badge for team slide */
+    .avatar {
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    /* Formula display box (Appendix B) */
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 0.725rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.375rem 0.625rem;
+      color: var(--text);
+      line-height: 1.45;
+      overflow-x: auto;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 0.1875rem;
+      font-size: 0.9em;
+    }
+    .frac .num-p { border-bottom: 1px solid currentColor; padding: 0 0.1875rem 0.0625rem; }
+    .frac .den-p { padding: 0.0625rem 0.1875rem 0; }
+
+    /* ============================================================
+       FLOATING FLAT CONTROLS
+       ============================================================ */
+    #controls {
+      position: fixed;
+      bottom: 8px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      background: var(--nav-bg);
+      border: 1px solid var(--nav-border);
+      border-radius: 999px;
+      z-index: 90;
+      opacity: 0.94;
+      transition: opacity 0.2s ease;
+    }
+    #controls:hover { opacity: 1; }
+
+    .ctrl-btn {
+      height: 32px;
+      min-width: 32px;
+      padding: 0 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      user-select: none;
+      transition: background 0.14s, color 0.14s;
+    }
+    .ctrl-btn:hover { background: var(--nav-hover); color: var(--text); }
+    .ctrl-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+    .ctrl-counter {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 8px;
+      min-width: 58px;
+      text-align: center;
+    }
+    .ctrl-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+      margin: 0 2px;
+    }
+
+    #hint-pill {
+      position: fixed;
+      bottom: 10px;
+      left: 18px;
+      padding: 5px 11px;
+      background: var(--nav-bg);
+      border: 1px solid var(--nav-border);
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--muted);
+      z-index: 80;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    #hint-pill kbd {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0 4px;
+      margin: 0 1px;
+    }
+
+    /* Overview Grid Modal */
+    #overview {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay-bg);
+      z-index: 150;
+      display: none;
+      flex-direction: column;
+      padding: 28px 36px;
+      overflow-y: auto;
+    }
+    #overview.open { display: flex; }
+
+    .ov-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      color: #f8fafc;
+    }
+    .ov-head h3 { font-size: 20px; font-weight: 700; }
+    .ov-close {
+      cursor: pointer;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.1);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .ov-close:hover { background: rgba(255,255,255,0.2); }
+
+    .ov-section-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #cbd5e1;
+      margin: 12px 0 8px;
+    }
+
+    .ov-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .ov-card {
+      cursor: pointer;
+      text-align: left;
+      background: var(--bg);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.14s, transform 0.14s;
+      font-family: var(--font-sans);
+    }
+    .ov-card:hover { border-color: var(--blue); transform: translateY(-2px); }
+    .ov-card.current { border-color: var(--blue); background: var(--blue-bg); }
+    .ov-card .ov-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--blue-ink);
+    }
+    .ov-card .ov-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--text);
+    }
+
+    /* ============================================================
+       PRINT / EXPORT PDF (exact 1280×720 landscape pages)
+       ============================================================ */
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      html { font-size: 16px !important; }
+      html, body {
+        width: 1280px !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      #viewport {
+        display: block !important;
+        width: 1280px !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      #deck {
+        transform: none !important;
+        width: 1280px !important;
+        height: auto !important;
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      #progress-track, #controls, #hint-pill, #overview { display: none !important; }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1280px !important;
+        min-height: 720px !important;
+        height: 720px !important;
+        padding: 28px 44px 20px 44px !important;
+        overflow: hidden !important;
+        page-break-after: always;
+        break-after: page;
+        animation: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .slide.cover {
+        padding: 50px 64px 44px 64px !important;
+      }
+      .cover-main { max-width: 780px !important; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <main id="deck">
+      <div id="progress-track"><div id="progress-fill"></div></div>
+
+      <!-- ============================================================
+           SLIDE 0: TRANG BÌA
+           ============================================================ -->
+      <section class="slide cover" data-title="Trang bìa" data-group="main" data-label="Bìa">
+        <div class="cover-accent-strip">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <!-- Subtle flat geometric visual -->
+        <svg class="cover-geo" viewBox="0 0 320 380" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="20" y="20" width="128" height="128" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+          <rect x="44" y="48" width="20" height="72" rx="4" fill="#3b82f6"/>
+          <rect x="74" y="68" width="20" height="52" rx="4" fill="#14b8a6"/>
+          <rect x="104" y="88" width="20" height="32" rx="4" fill="#8b5cf6"/>
+
+          <rect x="166" y="20" width="128" height="128" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+          <circle cx="230" cy="84" r="34" stroke="#14b8a6" stroke-width="3" fill="rgba(20,184,166,0.12)"/>
+          <circle cx="204" cy="64" r="9" fill="#3b82f6"/>
+          <circle cx="258" cy="70" r="7" fill="#f59e0b"/>
+          <circle cx="242" cy="112" r="8" fill="#f43f5e"/>
+
+          <rect x="20" y="166" width="274" height="92" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+          <rect x="44" y="190" width="52" height="44" rx="8" fill="rgba(59,130,246,0.22)" stroke="#3b82f6" stroke-width="1.5"/>
+          <line x1="96" y1="212" x2="128" y2="212" stroke="#64748b" stroke-width="2"/>
+          <rect x="128" y="190" width="52" height="44" rx="8" fill="rgba(245,158,11,0.22)" stroke="#f59e0b" stroke-width="1.5"/>
+          <line x1="180" y1="212" x2="212" y2="212" stroke="#64748b" stroke-width="2"/>
+          <rect x="212" y="190" width="56" height="44" rx="8" fill="rgba(139,92,246,0.24)" stroke="#8b5cf6" stroke-width="1.5"/>
+
+          <rect x="20" y="276" width="128" height="80" rx="14" fill="rgba(59,130,246,0.14)" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="84" y="314" text-anchor="middle" fill="#93c5fd" font-family="Consolas, monospace" font-size="22" font-weight="800">22.0%</text>
+          <text x="84" y="336" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="600">Discovery · Active</text>
+
+          <rect x="166" y="276" width="128" height="80" rx="14" fill="rgba(20,184,166,0.14)" stroke="#14b8a6" stroke-width="1.5"/>
+          <text x="230" y="314" text-anchor="middle" fill="#5eead4" font-family="Consolas, monospace" font-size="22" font-weight="800">41.0%</text>
+          <text x="230" y="336" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="600">Re-engage · Warm</text>
+        </svg>
+
+        <div class="cover-top">
+          <span class="cover-badge">AIT3003-4</span>
+          <span class="cover-course">Khai phá và phân tích dữ liệu · Trường ĐH Công nghệ, ĐHQGHN (UET)</span>
+        </div>
+
+        <div class="cover-main">
+          <h1>Khai phá hành vi mua sắm trực tuyến &amp; <span class="hl">hệ khuyến nghị hybrid</span> theo cụm khách hàng</h1>
+          <div class="cover-sub">
+            <span class="sub-dot"></span>
+            <span>REES46 eCommerce behavior data</span>
+          </div>
+          <div class="cover-pills">
+            <div class="cover-pill">
+              <b>42.45M dòng</b>
+              <span>Log gốc 5.67 GB</span>
+            </div>
+            <div class="cover-pill">
+              <b>80,000 u</b>
+              <span>Mẫu hash seed=42</span>
+            </div>
+            <div class="cover-pill">
+              <b>17 / 7 / 7 ngày</b>
+              <span>Cắt mốc chống rò rỉ</span>
+            </div>
+            <div class="cover-pill">
+              <b>Top-20 Hybrid</b>
+              <span>Luật · CF · ALS · LightGBM</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cover-bottom">
+          <div class="cover-author">
+            <strong>Nhóm 13</strong>
+            <span>Hoàng Công · Hải Anh · Công Anh · Huy Hoàng · Minh Huy</span>
+          </div>
+          <div class="cover-date">Tháng 12, 2026</div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 1: BÀI TOÁN THỰC TẾ & 4 CÂU HỎI NGHIÊN CỨU
+           ============================================================ -->
+      <section class="slide" data-title="1. Bài toán thực tế & 4 câu hỏi nghiên cứu" data-group="main" data-label="01">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot"></span>Đặt vấn đề</div>
+            <h2>1. Bài toán thực tế &amp; 4 câu hỏi nghiên cứu</h2>
+          </div>
+          <span class="s-tag blue">Mốc dự đoán 24/10</span>
+        </header>
+        <div class="s-body">
+          <p class="lead">
+            <strong>Bài toán đặt ra:</strong> Đứng tại thời điểm hết ngày <code>24/10</code>, sàn thương mại điện tử cần gợi ý <strong>Top-20 sản phẩm</strong> kèm lời giải thích cho từng khách trong tuần kế tiếp <code>25–31/10</code>, phục vụ 2 vị trí hiển thị thật trên sàn:
+          </p>
+
+          <div class="grid-2">
+            <div class="card accent-blue">
+              <div class="card-title">
+                <span class="pill blue">Discovery</span>
+                “Có thể bạn cũng thích”
+              </div>
+              <p>Chỉ giới thiệu <strong>món khách chưa từng xem</strong> để mở rộng nhu cầu khám phá sản phẩm mới trên toàn sàn.</p>
+            </div>
+            <div class="card accent-violet">
+              <div class="card-title">
+                <span class="pill violet">Re-engagement</span>
+                “Tiếp tục xem”
+              </div>
+              <p>Được phép <strong>nhắc lại đúng lúc</strong> món khách đang cân nhắc dở, cạnh tranh công bằng cùng ứng viên mới.</p>
+            </div>
+          </div>
+
+          <div class="grid-2 grow">
+            <div class="card top-teal" style="justify-content: space-between;">
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="card-title"><span class="pill teal">Chặng 1</span> Đánh giá đúng &amp; hiểu khách</div>
+                <div class="card compact" style="background:var(--bg);">
+                  <div style="font-size:0.8125rem; font-weight:700; color:var(--teal-ink);">RQ1 — Độ trung thực</div>
+                  <p>Cắt dữ liệu theo mốc thời gian <code>17/7/7</code> ngày và giữ nguyên phiên mua sắm khắc phục ảo giác đánh giá offline ra sao?</p>
+                </div>
+                <div class="card compact" style="background:var(--bg);">
+                  <div style="font-size:0.8125rem; font-weight:700; color:var(--teal-ink);">RQ2 — Phân khúc &amp; giải thích</div>
+                  <p>Tách cụm hành vi RFM và khai phá luật riêng từng cụm cải thiện chất lượng gợi ý lẫn khả năng giải thích thế nào?</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card top-blue" style="justify-content: space-between;">
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="card-title"><span class="pill blue">Chặng 2</span> Cá nhân hóa &amp; đúng ngữ cảnh</div>
+                <div class="card compact" style="background:var(--bg);">
+                  <div style="font-size:0.8125rem; font-weight:700; color:var(--blue-ink);">RQ3 — Kiến trúc 2 tầng</div>
+                  <p>Phối hợp lọc nhanh 55 nghìn sản phẩm với mô hình học máy xử lý bài toán khách mới và sản phẩm ít tương tác ra sao?</p>
+                </div>
+                <div class="card compact" style="background:var(--bg);">
+                  <div style="font-size:0.8125rem; font-weight:700; color:var(--blue-ink);">RQ4 — Bám sát hành vi thật</div>
+                  <p>Bổ sung tín hiệu xem chung trong phiên, xu hướng 7 ngày và tách luồng xem lại mở ra trần hiệu năng nào?</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">1 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 2: HÀNH TRÌNH NGHIÊN CỨU & KIẾN TRÚC TỔNG THỂ
+           ============================================================ -->
+      <section class="slide" data-title="2. Hành trình nghiên cứu & kiến trúc hệ thống" data-group="main" data-label="02">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot sky"></span>Kiến trúc tổng thể</div>
+            <h2>2. Hành trình nghiên cứu &amp; kiến trúc hệ thống</h2>
+          </div>
+          <span class="s-tag sky">Pipeline 7 bước</span>
+        </header>
+        <div class="s-body">
+          <div class="svg-frame" style="padding: 18px 20px;">
+            <svg viewBox="0 0 1120 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ kiến trúc 7 bước">
+              <defs>
+                <marker id="arr-dark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+                </marker>
+                <marker id="arr-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed"/>
+                </marker>
+              </defs>
+
+              <!-- Skip connectors (behind boxes) -->
+              <!-- Step 1 top -> Step 3 top -->
+              <path d="M 425 46 L 425 18 L 960 18 L 960 44" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <!-- Step 2 bottom -> Step 4 & Step 5 -->
+              <path d="M 692 126 L 692 152 L 664 152 L 664 188" fill="none" stroke="#0d9488" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <path d="M 692 152 L 920 152 L 920 188" fill="none" stroke="#0d9488" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+              <!-- Step 1 bottom -> Step 4 & Step 5 -->
+              <path d="M 425 126 L 425 168 L 634 168 L 634 188" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-dark)"/>
+              <path d="M 425 168 L 892 168 L 892 188" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-dark)"/>
+
+              <!-- Row 1 horizontal arrows -->
+              <line x1="265" y1="86" x2="310" y2="86" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+              <line x1="536" y1="86" x2="580" y2="86" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+              <line x1="806" y1="86" x2="848" y2="86" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+
+              <!-- Step 3 -> Step 4 (vertical right) -->
+              <line x1="960" y1="126" x2="960" y2="188" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+
+              <!-- Row 2 horizontal arrows (right to left) -->
+              <line x1="850" y1="232" x2="806" y2="232" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+              <line x1="582" y1="232" x2="536" y2="232" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-dark)"/>
+              <line x1="312" y1="232" x2="266" y2="232" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arr-purple)"/>
+
+              <!-- BOX 0: Raw -->
+              <rect x="40" y="46" width="224" height="80" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+              <text x="152" y="72" text-anchor="middle" fill="#0f172a" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">Log hành vi thô</text>
+              <text x="152" y="92" text-anchor="middle" fill="#334155" font-family="Consolas, monospace" font-size="12" font-weight="700">2019-Oct.csv</text>
+              <text x="152" y="111" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="12">5.67 GB · 42.45M dòng</text>
+
+              <!-- BOX 1: Step 1-3 -->
+              <rect x="312" y="46" width="224" height="80" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+              <text x="424" y="72" text-anchor="middle" fill="#1d4ed8" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">1. Làm sạch &amp; lấy mẫu</text>
+              <text x="424" y="92" text-anchor="middle" fill="#334155" font-family="Segoe UI, sans-serif" font-size="12">Lọc bot → mẫu 80k u</text>
+              <text x="424" y="111" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="12">Phiên &gt;30p · 17/7/7</text>
+
+              <!-- BOX 2: Step 4 -->
+              <rect x="582" y="46" width="224" height="80" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+              <text x="694" y="72" text-anchor="middle" fill="#0f766e" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">2. Phân cụm RFM</text>
+              <text x="694" y="92" text-anchor="middle" fill="#334155" font-family="Segoe UI, sans-serif" font-size="12">K-Means K=4</text>
+              <text x="694" y="111" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="12">+ tách riêng khách mới</text>
+
+              <!-- BOX 3: Step 5 -->
+              <rect x="850" y="46" width="224" height="80" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+              <text x="962" y="72" text-anchor="middle" fill="#0369a1" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">3. Khai phá luật cụm</text>
+              <text x="962" y="92" text-anchor="middle" fill="#334155" font-family="Segoe UI, sans-serif" font-size="12">FP-Growth: 1,261 luật</text>
+              <text x="962" y="111" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="12">+ chuỗi A→B sạch</text>
+
+              <!-- BOX 4: Stage 1 (bottom right) -->
+              <rect x="850" y="190" width="224" height="84" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+              <text x="962" y="217" text-anchor="middle" fill="#b45309" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">4. Tầng 1: thu thập</text>
+              <text x="962" y="238" text-anchor="middle" fill="#334155" font-family="Segoe UI, sans-serif" font-size="12">Item-CF λ=15</text>
+              <text x="962" y="257" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="12">+ ALS + luật → Top-50</text>
+
+              <!-- BOX 5: Stage 2 -->
+              <rect x="582" y="190" width="224" height="84" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+              <text x="694" y="217" text-anchor="middle" fill="#047857" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">5. Tầng 2: xếp hạng</text>
+              <text x="694" y="238" text-anchor="middle" fill="#334155" font-family="Segoe UI, sans-serif" font-size="12">LightGBM 36 đặc trưng</text>
+              <text x="694" y="257" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="12">ranker + classifier</text>
+
+              <!-- BOX 6: Step 7 Eval -->
+              <rect x="312" y="190" width="224" height="84" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+              <text x="424" y="217" text-anchor="middle" fill="#1d4ed8" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">6. Kiểm định &amp; mổ lỗi</text>
+              <text x="424" y="238" text-anchor="middle" fill="#334155" font-family="Segoe UI, sans-serif" font-size="12">Đánh giá 5 lát cắt user</text>
+              <text x="424" y="257" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="12">+ Streamlit dashboard</text>
+
+              <!-- BOX 7: Extensions (dashed violet) -->
+              <rect x="40" y="190" width="224" height="84" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 4"/>
+              <text x="152" y="217" text-anchor="middle" fill="#6d28d9" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800">7. Mở rộng</text>
+              <text x="152" y="238" text-anchor="middle" fill="#334155" font-family="Segoe UI, sans-serif" font-size="11.5">MR1: ý định phiên + trend</text>
+              <text x="152" y="257" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="11.5">MR2: nhắc lại món cũ</text>
+
+              <!-- Legend -->
+              <text x="560" y="299" text-anchor="middle" fill="#64748b" font-family="Segoe UI, sans-serif" font-size="11.5">
+                Đường liền: luồng dữ liệu chính · Đường đứt xanh: khóa (user_id, split) từ Bước 1 · Đường đứt tím: nhánh nghiên cứu Mở rộng 1 &amp; 2
+              </text>
+            </svg>
+          </div>
+
+          <div class="grid-3 grow">
+            <div class="card accent-blue">
+              <div class="card-title">Nền móng không nhìn trước tương lai</div>
+              <p>Bước 1 chuẩn hóa 10 bảng dữ liệu theo khóa <code>(user_id, split)</code>, đảm bảo <strong>không rò rỉ thời gian</strong> và không cắt đôi phiên đang mua.</p>
+            </div>
+            <div class="card accent-teal">
+              <div class="card-title">Từ hiểu đám đông đến hiểu cá nhân</div>
+              <p>Bước 2–5 biến cụm khách hàng và luật mua kèm thành chiến lược gợi ý lẫn đặc trưng đầu vào cho mô hình học máy 2 tầng.</p>
+            </div>
+            <div class="card accent-violet">
+              <div class="card-title">Từ phân tích lỗi đến đột phá</div>
+              <p>Bước 6 mổ xẻ điểm yếu của hệ cơ sở, làm bàn đạp cho hai nhánh <strong>Mở rộng 1</strong> và <strong>Mở rộng 2</strong> ở bước 7.</p>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">2 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 3: BẢN ĐỒ THUẬT TOÁN
+           ============================================================ -->
+      <section class="slide" data-title="3. Bản đồ thuật toán: vai trò & cơ chế" data-group="main" data-label="03">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot teal"></span>Tổng quan phương pháp</div>
+            <h2>3. Bản đồ thuật toán: vai trò, cơ chế &amp; lý do phối hợp</h2>
+          </div>
+          <span class="s-tag teal">7 thuật toán bổ trợ</span>
+        </header>
+        <div class="s-body">
+          <p class="small-note">Mỗi thuật toán bù giới hạn của bước trước — công thức &amp; siêu tham số chi tiết xem <strong>Phụ lục A–B</strong>.</p>
+          <div class="tbl-wrap grow" style="display:flex; flex-direction:column;">
+            <table class="flat" style="height:100%;">
+              <thead>
+                <tr>
+                  <th style="width:18%;">Thuật toán</th>
+                  <th style="width:14%;">Vai trò</th>
+                  <th style="width:36%;">Cách hoạt động cốt lõi</th>
+                  <th style="width:32%;">Điểm mạnh / giới hạn cần bù</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>K-Means</strong> (<code>K=4</code>)</td>
+                  <td><span class="pill teal">Phân khúc</span></td>
+                  <td>Gom cụm 10 biến RFM chuẩn hóa; tách khách mới (<code>-1</code>)</td>
+                  <td>Rõ chiến lược; chưa tự gợi ý sản phẩm</td>
+                </tr>
+                <tr>
+                  <td><strong>FP-Growth</strong></td>
+                  <td><span class="pill sky">Luật mua kèm</span></td>
+                  <td>Tìm tập SP/ngành hay đồng xuất hiện trong giỏ</td>
+                  <td>Dễ giải thích (C1 +25.3%); phủ <strong>~9.2%</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Chuỗi A→B</strong></td>
+                  <td><span class="pill sky">Luật tuần tự</span></td>
+                  <td>Thống kê chuyển tiếp có thứ tự trong phiên (bỏ tự lặp)</td>
+                  <td>Bắt chiều trước → sau; nhạy cặp hiếm</td>
+                </tr>
+                <tr>
+                  <td><strong>Item-CF</strong> (<code>λ=15</code>)</td>
+                  <td><span class="pill amber">Lọc tầng 1</span></td>
+                  <td>Cosine shrinkage nén cặp ít lượt xem chung</td>
+                  <td>Tốt ở khách quen (16.48%); sót gu ngầm</td>
+                </tr>
+                <tr>
+                  <td><strong>ALS</strong> (fold-in)</td>
+                  <td><span class="pill amber">Lọc tầng 1</span></td>
+                  <td>Phân rã ma trận 64 chiều; suy user mới không train lại</td>
+                  <td>Phủ chéo tốt; đứng riêng kém CF</td>
+                </tr>
+                <tr>
+                  <td><strong>Co-visitation</strong></td>
+                  <td><span class="pill violet">Mở rộng 1</span></td>
+                  <td>Đồ thị đồng xem <code>window=5</code>, thưởng phiên có mua</td>
+                  <td>Bắt cặp hay so sánh chung phiên</td>
+                </tr>
+                <tr class="hl">
+                  <td><strong>LightGBM</strong></td>
+                  <td><span class="pill emerald">Xếp hạng tầng 2</span></td>
+                  <td>Pha <code>0.6·Ranker + 0.4·Classifier</code> (Top-50, 36 biến)</td>
+                  <td>Học phi tuyến theo cụm/giá; cần tầng 1</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout blue">
+            <span><strong>Mạch chuyển tiếp:</strong> luật cụm giải thích tốt nhưng phủ hẹp &nbsp;→&nbsp; lọc cộng tác tầng 1 phủ rộng 55,070 SP &nbsp;→&nbsp; LightGBM tầng 2 xếp hạng theo ngữ cảnh từng khách.</span>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">3 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 4: THIẾT KẾ THỰC NGHIỆM 17/7/7
+           ============================================================ -->
+      <section class="slide" data-title="4. Thiết kế thực nghiệm: cắt mốc 17/7/7" data-group="main" data-label="04">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot rose"></span>Chặng 1 · RQ1</div>
+            <h2>4. Thiết kế thực nghiệm: cắt theo mốc thời gian 17/7/7</h2>
+          </div>
+          <span class="s-tag rose">0% cắt đôi phiên</span>
+        </header>
+        <div class="s-body" style="gap: 11px; padding-top: 13px; padding-bottom: 8px;">
+          <p class="lead" style="font-size:0.8625rem; line-height:1.42;">
+            Từ <strong>42.30M</strong> dòng sạch (3.02M u), nhóm lấy mẫu ngẫu nhiên theo hash <code>user_id</code> (<code>seed=42</code>) gồm <strong>80,000 u</strong> (1.12M dòng) để chạy khả thi toàn pipeline; cắt mốc thời gian toàn cục mô phỏng đúng áp lực phục vụ cả khách quen lẫn khách mới.
+          </p>
+
+          <div class="svg-frame" style="padding: 10px 18px 6px;">
+            <svg viewBox="0 0 1120 265" style="max-height:33vh; width:auto; max-width:100%;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Biểu đồ cắt thời gian 17/7/7">
+              <defs>
+                <marker id="tl-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+                </marker>
+              </defs>
+
+              <!-- Labels -->
+              <text x="168" y="88" text-anchor="end" fill="#0f172a" font-family="Consolas, monospace" font-size="13.5" font-weight="800">train: 51,864 u</text>
+              <text x="168" y="143" text-anchor="end" fill="#0f172a" font-family="Consolas, monospace" font-size="13.5" font-weight="800">val: 29,762 u</text>
+              <text x="168" y="198" text-anchor="end" fill="#0f172a" font-family="Consolas, monospace" font-size="13.5" font-weight="800">test: 27,069 u</text>
+
+              <!-- Bracket: Xu hướng 7d 11-17/10 -->
+              <path d="M 465 55 L 465 46 L 664 46 L 664 55" fill="none" stroke="#2563eb" stroke-width="2"/>
+              <text x="564" y="38" text-anchor="middle" fill="#1d4ed8" font-family="Segoe UI, sans-serif" font-size="12" font-weight="700">Xu hướng 7d: 11–17/10</text>
+
+              <!-- Row 1: train (01-17/10) -->
+              <rect x="184" y="64" width="484" height="38" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+              <text x="426" y="88" text-anchor="middle" fill="#1e3a8a" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700">Huấn luyện gốc · 01–17/10 (17 ngày)</text>
+
+              <!-- Row 2: val -->
+              <rect x="184" y="119" width="484" height="38" rx="6" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+              <text x="426" y="143" text-anchor="middle" fill="#134e4a" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700">Lịch sử quan sát 17 ngày</text>
+              <rect x="668" y="119" width="200" height="38" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+              <text x="768" y="143" text-anchor="middle" fill="#92400e" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">Đáp án val 7d</text>
+
+              <!-- Row 3: test -->
+              <rect x="184" y="174" width="684" height="38" rx="6" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+              <text x="526" y="198" text-anchor="middle" fill="#134e4a" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700">Lịch sử quan sát 24 ngày: 01–24/10</text>
+              <rect x="868" y="174" width="200" height="38" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+              <text x="968" y="198" text-anchor="middle" fill="#065f46" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">Đáp án test 7d</text>
+
+              <!-- Axis -->
+              <line x1="184" y1="230" x2="1096" y2="230" stroke="#475569" stroke-width="2" marker-end="url(#tl-arr)"/>
+              <g fill="#334155" font-family="Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle">
+                <line x1="184" y1="224" x2="184" y2="236" stroke="#475569" stroke-width="2"/>
+                <text x="184" y="253">01/10</text>
+                <line x1="464" y1="224" x2="464" y2="236" stroke="#475569" stroke-width="2"/>
+                <text x="464" y="253">11/10</text>
+                <line x1="668" y1="224" x2="668" y2="236" stroke="#475569" stroke-width="2"/>
+                <text x="668" y="253">18/10</text>
+                <line x1="868" y1="224" x2="868" y2="236" stroke="#475569" stroke-width="2"/>
+                <text x="868" y="253">25/10</text>
+                <line x1="1068" y1="224" x2="1068" y2="236" stroke="#475569" stroke-width="2"/>
+                <text x="1068" y="253">31/10</text>
+              </g>
+
+              <!-- Red cutoff dashed lines -->
+              <line x1="668" y1="22" x2="668" y2="226" stroke="#e11d48" stroke-width="2.4" stroke-dasharray="6 4"/>
+              <rect x="596" y="3" width="144" height="22" rx="4" fill="#fff1f2" stroke="#fda4af"/>
+              <text x="668" y="18" text-anchor="middle" fill="#be123c" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="800">18/10 00:00, −3 phiên</text>
+
+              <line x1="868" y1="22" x2="868" y2="226" stroke="#e11d48" stroke-width="2.4" stroke-dasharray="6 4"/>
+              <rect x="796" y="3" width="144" height="22" rx="4" fill="#fff1f2" stroke="#fda4af"/>
+              <text x="868" y="18" text-anchor="middle" fill="#be123c" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="800">25/10 00:00, −3 phiên</text>
+            </svg>
+          </div>
+
+          <div class="grid-3">
+            <div class="kpi teal" style="padding:9px 14px;">
+              <span class="kpi-val" style="font-size:1.4375rem;">54.6% / 45.4%</span>
+              <span class="kpi-lbl">Khách quen / khách mới tinh trên test</span>
+            </div>
+            <div class="kpi rose" style="padding:9px 14px;">
+              <span class="kpi-val" style="font-size:1.4375rem;">13.2%</span>
+              <span class="kpi-lbl">Tương tác test vào món mới lên kệ</span>
+            </div>
+            <div class="kpi blue" style="padding:9px 14px;">
+              <span class="kpi-val" style="font-size:1.4375rem;">6 / 206,007</span>
+              <span class="kpi-lbl">Phiên vắt mốc bị loại (0% cắt đôi)</span>
+            </div>
+          </div>
+
+          <div class="tbl-wrap">
+            <table class="flat compact">
+              <thead>
+                <tr>
+                  <th>Làm sạch full → mẫu 80k u (1.12M dòng)</th>
+                  <th class="r">Quy mô</th>
+                  <th>Thách thức trên test (27,069 u)</th>
+                  <th class="r">Tỷ lệ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding:5.5px 10px;">Full: sau lọc giá ≤ 0 &amp; 423 bot</td>
+                  <td class="r mono" style="padding:5.5px 10px;"><strong>42.30M / 3.02M u</strong></td>
+                  <td style="padding:5.5px 10px;">Khách quen / khách mới tinh</td>
+                  <td class="r mono" style="padding:5.5px 10px;"><strong>54.6% / 45.4%</strong></td>
+                </tr>
+                <tr>
+                  <td style="padding:5.5px 10px;">Mẫu 80k: loại phiên vắt mốc (0% cắt đôi)</td>
+                  <td class="r mono" style="padding:5.5px 10px;"><strong>6 / 206,007 phiên</strong></td>
+                  <td style="padding:5.5px 10px;">Tương tác vào món mới lên kệ</td>
+                  <td class="r mono" style="padding:5.5px 10px;"><strong>13.2%</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small-note" style="font-size:0.7812rem;">→ User giao nhau giữa các tuần (tổng duy nhất <strong>79,999 u</strong>); 4 chốt kiểm định chống rò rỉ — xem <strong>Phụ lục A</strong>.</p>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">4 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 5: EDA & TÁI ĐỊNH NGHĨA PHIÊN (>30 PHÚT)
+           ============================================================ -->
+      <section class="slide" data-title="5. Khám phá hành vi & phiên >30 phút" data-group="main" data-label="05">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot sky"></span>Khám phá dữ liệu (EDA)</div>
+            <h2>5. Khám phá hành vi &amp; làm sạch phiên &gt;30 phút</h2>
+          </div>
+          <span class="s-tag sky">Mẫu 80,000 u</span>
+        </header>
+        <div class="s-body">
+          <div class="split-48-52 grow">
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="fig-frame" style="height:clamp(240px, 40vh, 420px);">
+                <img src="figures/01_event_funnel.png" alt="Phễu sự kiện view, cart, purchase" />
+              </div>
+              <div class="grid-3">
+                <div class="kpi blue" style="padding:8px 11px;">
+                  <span class="kpi-val" style="font-size:1.0625rem;">1,078,060</span>
+                  <span class="kpi-lbl">view (~96%)</span>
+                </div>
+                <div class="kpi amber" style="padding:8px 11px;">
+                  <span class="kpi-val" style="font-size:1.0625rem;">24,580</span>
+                  <span class="kpi-lbl">cart</span>
+                </div>
+                <div class="kpi emerald" style="padding:8px 11px;">
+                  <span class="kpi-val" style="font-size:1.0625rem;">19,539</span>
+                  <span class="kpi-lbl">purchase</span>
+                </div>
+              </div>
+              <div class="card accent-blue grow" style="justify-content:center;">
+                <div class="card-title">Phát hiện 1 — tín hiệu cực thưa</div>
+                <p>Hơn <strong>96%</strong> dữ liệu chỉ là lượt xem ngầm định; hành vi chốt đơn rất hiếm và phân hóa mạnh → không thể dùng chung một công thức, bắt buộc phải phân khúc khách hàng.</p>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="font-size:0.8438rem; font-weight:700; color:var(--text);">
+                Train mẫu 80k (<code>51,864 u</code>): phiên gốc vs. mới (<code>&gt;30p</code>)
+              </div>
+              <div class="tbl-wrap">
+                <table class="flat">
+                  <thead>
+                    <tr>
+                      <th>Chỉ tiêu (tập Train)</th>
+                      <th class="r">Phiên gốc</th>
+                      <th class="r">Mới (&gt;30p)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Tổng số phiên</td><td class="r mono">132,645</td><td class="r mono"><strong>112,303</strong></td></tr>
+                    <tr><td>Thời lượng trung bình (s)</td><td class="r mono">848</td><td class="r mono"><strong>354</strong> <span class="pill teal">−58%</span></td></tr>
+                    <tr><td>Thời lượng tối đa (max)</td><td class="r mono">15.6 ngày</td><td class="r mono"><strong>4.15 giờ</strong> <span class="pill emerald">giảm 90×</span></td></tr>
+                    <tr><td>Thời lượng trung vị (s)</td><td class="r mono">68</td><td class="r mono"><strong>102</strong></td></tr>
+                    <tr><td>Phiên chỉ 1 sự kiện</td><td class="r mono">34.0%</td><td class="r mono"><strong>29.6%</strong></td></tr>
+                    <tr><td>Số sự kiện / phiên (TB)</td><td class="r mono">4.65</td><td class="r mono"><strong>5.49</strong></td></tr>
+                    <tr class="hl-emerald"><td>Tỷ lệ phiên có mua hàng</td><td class="r mono">7.03%</td><td class="r mono"><strong>7.67%</strong></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="card accent-teal grow" style="justify-content:center;">
+                <div class="card-title">Phát hiện 2 — phiên có thời lượng bất thường</div>
+                <p>Có phiên bị treo tới <strong>15.6 ngày</strong> nhưng cũng có nhiều phiên chỉ có 1 sự kiện. Đặt mốc nghỉ <code>&gt;30p</code> vừa gộp mảnh vụn (trung vị tăng 68s → 102s) vừa cắt đuôi ảo (TB −58%, max giảm 90×), giữ giỏ hàng sạch để khai phá luật.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">5 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 6: CHỌN SỐ CỤM K=4
+           ============================================================ -->
+      <section class="slide" data-title="6. Phân khúc khách hàng: vì sao K=4?" data-group="main" data-label="06">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot teal"></span>Chặng 1 · RQ2</div>
+            <h2>6. Phân khúc khách hàng: vì sao là <em>K</em> = 4?</h2>
+          </div>
+          <span class="s-tag teal">K-Means + 10 biến RFM</span>
+        </header>
+        <div class="s-body">
+          <div class="fig-frame" style="height:clamp(220px, 37vh, 380px); padding:10px 14px;">
+            <img src="figures/01_elbow_silhouette_comparison.png" alt="So sánh Elbow, Silhouette và Davies-Bouldin" />
+          </div>
+
+          <div class="grid-3 grow">
+            <div class="card top-blue">
+              <div class="card-title"><span class="pill blue">1</span> Độ nén cụm — Elbow ↓</div>
+              <p>Phương sai giảm dốc từ <strong>~347k</strong> ở <code>K=2</code> xuống <strong>~214k</strong> ở <code>K=4</code> rồi thoải dần → điểm gãy tự nhiên tại <strong>K = 4</strong>.</p>
+            </div>
+            <div class="card top-teal">
+              <div class="card-title"><span class="pill teal">2</span> Độ tách biệt — Silhouette ↑</div>
+              <p>GMM rơi sâu dưới 0.22 khi <code>K&gt;2</code>. K-Means ổn định và đạt đỉnh cục bộ <strong>0.398</strong> tại <code>K=4</code> trước khi tụt ở <code>K=5</code>.</p>
+            </div>
+            <div class="card top-emerald">
+              <div class="card-title"><span class="pill emerald">3</span> Độ gọn — Davies-Bouldin ↓</div>
+              <p>Cả K-Means lẫn GMM cùng chạm đáy tốt nhất <strong>1.082</strong> tại <code>K=4</code> → 4 cụm vừa chặt bên trong vừa tách rõ nhau.</p>
+            </div>
+          </div>
+
+          <div class="callout amber">
+            <span><strong>Góc nhìn nghiên cứu — vì sao loại <code>K=2</code> và chọn K-Means thay vì GMM?</strong>&nbsp; Nhóm <code>K=2</code> gom chung người <em>bỏ giỏ</em> với <em>VIP</em>; còn GMM có Silhouette rơi sâu dưới 0.22 khi <code>K&gt;2</code>, trong khi K-Means tách cụm rõ hơn và cung cấp sẵn khoảng cách tâm cụm gọn nhẹ cho tầng học máy.</span>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">6 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 7: CHÂN DUNG 4 CỤM KHÁCH HÀNG
+           ============================================================ -->
+      <section class="slide" data-title="7. Chân dung 4 cụm khách hàng" data-group="main" data-label="07">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot teal"></span>Chặng 1 · RQ2</div>
+            <h2>7. Chân dung 4 cụm khách hàng &amp; chiến lược riêng</h2>
+          </div>
+          <span class="s-tag teal">Train: 51,864 u</span>
+        </header>
+        <div class="s-body">
+          <div class="split-40-60 grow">
+            <div class="fig-frame" style="height:clamp(340px, 60vh, 560px);">
+              <img src="figures/03_cluster_radar_profile.png" alt="Biểu đồ Radar chân dung 4 cụm RFM" />
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="tbl-wrap">
+                <table class="flat">
+                  <thead>
+                    <tr>
+                      <th class="c" style="width:10%;">Cụm</th>
+                      <th>Hành vi RFM trên train &amp; chiến lược gợi ý</th>
+                      <th class="r" style="width:15%;">Tỷ trọng</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="c"><span class="pill slate">C0</span></td>
+                      <td><strong>Ghé nhanh, lướt ít</strong> — ~1.2 phiên, ~2.4 view, 0 cart → ưu tiên món phổ biến cùng ngành.</td>
+                      <td class="r mono"><strong>55.9%</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="c"><span class="pill sky">C1</span></td>
+                      <td><strong>Dạo xem nhiều</strong> — ~20 view, chưa cart/mua → dùng luật cụm dẫn dắt sang món dễ mua.</td>
+                      <td class="r mono"><strong>30.0%</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="c"><span class="pill amber">C2</span></td>
+                      <td><strong>Do dự, bỏ giỏ 96%</strong> — ~28 view, ~2.4 cart, ít chốt → gợi ý món thay thế vừa tầm giá.</td>
+                      <td class="r mono"><strong>4.5%</strong></td>
+                    </tr>
+                    <tr class="hl-emerald">
+                      <td class="c"><span class="pill emerald">C3</span></td>
+                      <td><strong>VIP mua đều</strong> — ~2.1 đơn, TB $655, bỏ giỏ 9% → đẩy bán kèm phụ kiện phân khúc cao.</td>
+                      <td class="r mono"><strong>9.6%</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="c"><span class="pill rose">−1</span></td>
+                      <td><strong>Khách mới ở val/test</strong> — chưa có lịch sử → tách riêng tránh méo tâm cụm, dùng popularity.</td>
+                      <td class="r mono"><strong>28,135 u</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="card accent-teal">
+                <div class="card-title">Đọc nhanh biểu đồ Radar</div>
+                <p>4 hình thái tách biệt rõ: <strong>C0</strong> cao ở <em>Recency</em>, <strong>C1</strong> rộng <em>Unique Items</em>, <strong>C2</strong> nhọn vọt <em>Cart Abandon</em>, còn <strong>C3</strong> dẫn đầu toàn bộ trục chi tiêu.</p>
+              </div>
+
+              <p class="small-note">→ Tiếp theo: mỗi cụm có những “cặp bài trùng” sản phẩm nào hay đi cùng nhau?</p>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">7 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 8: LUẬT KẾT HỢP THEO CỤM & ĐIỂM NGHẼN
+           ============================================================ -->
+      <section class="slide" data-title="8. Luật kết hợp theo cụm & điểm nghẽn" data-group="main" data-label="08">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot sky"></span>Chặng 1 · RQ2</div>
+            <h2>8. Luật kết hợp theo cụm: giá trị giải thích &amp; điểm nghẽn</h2>
+          </div>
+          <span class="s-tag sky">1,261 luật · 2,927 chuỗi</span>
+        </header>
+        <div class="s-body">
+          <div class="split-56-44 grow">
+            <div class="fig-frame" style="height:clamp(290px, 50vh, 480px);">
+              <img src="figures/ablation_ndcg_hitrate_comparison.png" alt="So sánh ablation NDCG và Hit Rate" />
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="card accent-sky">
+                <div class="card-title">Thói quen mua kèm thật từ dữ liệu</div>
+                <ul class="clean tight">
+                  <li><em>Loa siêu trầm → đầu phát nhạc ô tô</em>: <strong>lift 15.1</strong> ở VIP (C3) và <strong>13.0</strong> ở C1 — nâng cấp âm thanh xe đồng bộ.</li>
+                  <li><em>Máy giặt → tủ lạnh</em>: <strong>lift 3.6</strong> ở C1 — sắm trọn bộ gia dụng.</li>
+                  <li>Rút được <strong>1,261</strong> luật FP-Growth &amp; <strong>2,927</strong> chuỗi A→B sạch, 0% tự lặp.</li>
+                </ul>
+              </div>
+
+              <div class="grid-2">
+                <div class="kpi emerald">
+                  <span class="kpi-val">+6.35%</span>
+                  <span class="kpi-lbl">NDCG@10 test (allow_seen)</span>
+                </div>
+                <div class="kpi blue">
+                  <span class="kpi-val">+25.3%</span>
+                  <span class="kpi-lbl">Riêng nhóm dạo xem C1</span>
+                </div>
+              </div>
+
+              <div class="card compact">
+                <p>Sinh <strong>23,515 lời giải thích</strong> trực quan như <em>“Gợi ý theo luật cụm…”</em> trực tiếp trên giao diện demo.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout rose">
+            <span><strong>Nút thắt — luật tốt nhưng độ phủ hẹp:</strong> Luật cụm cần tần suất dày nên chỉ kích hoạt trên <strong>~9.2%</strong> cặp ứng viên — chưa phủ nổi kho <strong>55,070</strong> sản phẩm. Đây là lý do nhóm xây dựng tiếp kiến trúc lọc cộng tác &amp; học máy 2 tầng.</span>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">8 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 9: KIẾN TRÚC KHUYẾN NGHỊ 2 TẦNG
+           ============================================================ -->
+      <section class="slide" data-title="9. Kiến trúc khuyến nghị 2 tầng" data-group="main" data-label="09">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot amber"></span>Chặng 2 · RQ3</div>
+            <h2>9. Kiến trúc khuyến nghị 2 tầng: phủ rộng rồi chấm kỹ</h2>
+          </div>
+          <span class="s-tag amber">Chuẩn công nghiệp</span>
+        </header>
+        <div class="s-body">
+          <p class="lead">
+            Mô phỏng chuẩn công nghiệp trên các sàn lớn: <strong>tầng 1</strong> quét nhanh toàn bộ kho sản phẩm train để lọc ra 50 ứng viên sáng giá nhất, sau đó <strong>tầng 2</strong> dùng mô hình học máy soi kỹ đặc trưng ngữ cảnh để chốt Top-20.
+          </p>
+
+          <div class="ribbon">
+            <div class="rib-step" style="background:var(--slate-bg); border-color:var(--slate-bd);">
+              <div><strong>Kho sản phẩm train</strong><br/><span>Toàn bộ SP ≥ 1 lượt</span></div>
+              <span class="big" style="color:var(--slate-ink);">55,070</span>
+            </div>
+            <span class="rib-arrow">→</span>
+            <div class="rib-step" style="background:var(--amber-bg); border-color:var(--amber-bd);">
+              <div><strong style="color:var(--amber-ink);">Tầng 1 · Retrieval</strong><br/><span>ALS + Item-CF + Rule</span></div>
+              <span class="big" style="color:var(--amber-ink);">Top-50</span>
+            </div>
+            <span class="rib-arrow">→</span>
+            <div class="rib-step" style="background:var(--emerald-bg); border-color:var(--emerald-bd);">
+              <div><strong style="color:var(--emerald-ink);">Tầng 2 · Reranking</strong><br/><span>LightGBM · 36 biến</span></div>
+              <span class="big" style="color:var(--emerald-ink);">Top-20</span>
+            </div>
+          </div>
+
+          <div class="grid-2 grow">
+            <div class="card accent-amber" style="gap:12px;">
+              <div class="card-title"><span class="pill amber">Tầng 1</span> Thu thập ứng viên Top-50</div>
+              <ul class="clean" style="gap:10px;">
+                <li><strong>Item-CF có hệ số nén <code>λ=15</code>:</strong> dập tắt bẫy <em>“1–2 người tình cờ xem chung 2 món lạ”</em> khiến hàng hiếm bị chấm tương đồng 100% ảo.</li>
+                <li><strong>Phân rã ma trận ALS fold-in:</strong> bắt được sự đồng điệu ngầm về gu mua sắm ngay cả khi 2 sản phẩm chưa từng nằm chung giỏ hàng.</li>
+                <li><strong>Tổ hợp lai &amp; fallback:</strong> ghép <code>0.55·ALS + 0.30·CF + 0.15·Rule</code>; khách mới tinh tự động chuyển về món bán chạy an toàn.</li>
+              </ul>
+            </div>
+
+            <div class="card accent-emerald" style="gap:12px;">
+              <div class="card-title"><span class="pill emerald">Tầng 2</span> Xếp hạng LightGBM Top-20</div>
+              <ul class="clean" style="gap:10px;">
+                <li><strong>Huấn luyện không rò rỉ:</strong> chia 5-fold theo người dùng bằng <code>GroupKFold</code> ngay trên tập <code>val</code> để học cách phối hợp các nguồn điểm.</li>
+                <li><strong>Kết hợp hai góc nhìn:</strong> pha trộn <code>0.6·Ranker + 0.4·Classifier</code> giúp vừa ưu tiên đúng thứ tự đầu bảng, vừa ổn định xác suất trúng.</li>
+                <li><strong>36 đặc trưng ngữ cảnh:</strong> kết nối điểm tầng 1 với gu hãng/ngành hàng, cụm RFM và độ lệch tầm giá — xem tham số ở <strong>Phụ lục B</strong>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">9 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 10: KẾT QUẢ THỰC NGHIỆM — DISCOVERY
+           ============================================================ -->
+      <section class="slide" data-title="10. Kết quả Discovery — 5 mô hình" data-group="main" data-label="10">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot emerald"></span>Chặng 2 · RQ3</div>
+            <h2>10. Kết quả thực nghiệm — Discovery: sức mạnh học phi tuyến</h2>
+          </div>
+          <span class="s-tag emerald">Top-10 · Test 27,069 u</span>
+        </header>
+        <div class="s-body">
+          <div class="tbl-wrap">
+            <table class="flat">
+              <thead>
+                <tr>
+                  <th rowspan="2" style="width:28%;">Mô hình</th>
+                  <th colspan="2" class="c" style="border-left:1px solid var(--border);">Toàn tập test (27,069 u)</th>
+                  <th colspan="2" class="c" style="border-left:1px solid var(--border);">Khách quen (14,792 u)</th>
+                  <th colspan="2" class="c" style="border-left:1px solid var(--border);">Khách tích cực &gt;3 (11,320 u)</th>
+                </tr>
+                <tr class="sub-head">
+                  <th class="r" style="border-left:1px solid var(--border);">HR@10</th>
+                  <th class="r">NDCG@10</th>
+                  <th class="r" style="border-left:1px solid var(--border);">HR@10</th>
+                  <th class="r">NDCG@10</th>
+                  <th class="r" style="border-left:1px solid var(--border);">HR@10</th>
+                  <th class="r">NDCG@10</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="hl">
+                  <td><code>lightgbm</code> — tầng 2 <span class="pill blue">Top #1</span></td>
+                  <td class="r" style="border-left:1px solid var(--border);"><strong>17.70%</strong></td>
+                  <td class="r"><strong>0.0574</strong></td>
+                  <td class="r" style="border-left:1px solid var(--border);"><strong>17.85%</strong></td>
+                  <td class="r"><strong>0.0493</strong></td>
+                  <td class="r" style="border-left:1px solid var(--border);"><strong>19.09%</strong></td>
+                  <td class="r"><strong>0.0505</strong></td>
+                </tr>
+                <tr>
+                  <td><code>hybrid</code> — trộn tuyến tính tầng 1</td>
+                  <td class="r" style="border-left:1px solid var(--border);">16.79%</td>
+                  <td class="r">0.0542</td>
+                  <td class="r" style="border-left:1px solid var(--border);">16.19%</td>
+                  <td class="r">0.0438</td>
+                  <td class="r" style="border-left:1px solid var(--border);">17.43%</td>
+                  <td class="r">0.0449</td>
+                </tr>
+                <tr>
+                  <td><code>item_cf</code> — shrinkage <code>λ=15</code></td>
+                  <td class="r" style="border-left:1px solid var(--border);">9.03%</td>
+                  <td class="r">0.0253</td>
+                  <td class="r" style="border-left:1px solid var(--border);">16.48%</td>
+                  <td class="r">0.0463</td>
+                  <td class="r" style="border-left:1px solid var(--border);">18.09%</td>
+                  <td class="r">0.0488</td>
+                </tr>
+                <tr>
+                  <td><code>als</code> — fold-in 64 chiều</td>
+                  <td class="r" style="border-left:1px solid var(--border);">7.52%</td>
+                  <td class="r">0.0197</td>
+                  <td class="r" style="border-left:1px solid var(--border);">13.69%</td>
+                  <td class="r">0.0360</td>
+                  <td class="r" style="border-left:1px solid var(--border);">14.83%</td>
+                  <td class="r">0.0373</td>
+                </tr>
+                <tr>
+                  <td><code>popularity</code> — mốc bán chạy</td>
+                  <td class="r" style="border-left:1px solid var(--border);">16.51%</td>
+                  <td class="r">0.0553</td>
+                  <td class="r" style="border-left:1px solid var(--border);">15.67%</td>
+                  <td class="r">0.0457</td>
+                  <td class="r" style="border-left:1px solid var(--border);">15.42%</td>
+                  <td class="r">0.0423</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout emerald">
+            <span><strong>Ý nghĩa thực tế:</strong> Cứ chưa đầy <strong>6 khách quay lại sàn</strong> thì có hơn <strong>1 người</strong> click/mua đúng sản phẩm mới trong Top-10 của <code>lightgbm</code>. Nhóm khách mới tinh 45.4% đều được bảo vệ ở mức nền <strong>17.52%</strong>.</span>
+          </div>
+
+          <div class="grid-2 grow">
+            <div class="card accent-blue">
+              <div class="card-title">Vì sao trộn cứng chưa đủ?</div>
+              <p><code>hybrid</code> cố định trọng số <code>0.55·ALS</code> nên tụt nhẹ dưới <code>item_cf</code> ở khách quen (16.19% so với 16.48%). Khi <code>lightgbm</code> học phi tuyến theo cụm, hiệu năng dẫn đầu toàn diện, tăng <strong>+23.8%</strong> ở khách tích cực so với bán chạy.</p>
+            </div>
+            <div class="card accent-teal">
+              <div class="card-title">Không “ăn may” nhờ hàng nhiễu</div>
+              <p><strong>0% rò rỉ</strong> món chưa mở bán (<code>unseen leakage = 0</code>); chỉ chọn lọc <strong>1.74%</strong> hàng hiếm thực sự khớp gu người dùng.</p>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">10 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 11: GIẢI MÃ LIGHTGBM (FEATURE IMPORTANCE)
+           ============================================================ -->
+      <section class="slide" data-title="11. Giải mã LightGBM — 36 đặc trưng" data-group="main" data-label="11">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot blue"></span>Khả năng diễn giải</div>
+            <h2>11. Giải mã LightGBM: mô hình thực sự nhìn vào đâu?</h2>
+          </div>
+          <span class="s-tag blue">36 đặc trưng sạch</span>
+        </header>
+        <div class="s-body">
+          <div class="split-56-44 grow">
+            <div class="fig-frame" style="height:clamp(360px, 63vh, 580px);">
+              <img src="figures/01_lgbm_feature_importance.png" alt="Mức độ quan trọng đặc trưng LightGBM" />
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div style="font-size:0.8438rem; font-weight:700; color:var(--text);">36 đặc trưng chia làm 4 góc nhìn (0% rò rỉ):</div>
+
+              <div class="card compact accent-blue">
+                <div class="card-title" style="font-size:0.8438rem;"><span class="pill blue">9 biến</span> 1. Độ nổi trội ở tầng 1</div>
+                <p>Đo điểm món đó <em>cao gấp bao nhiêu lần mức trung bình</em> của riêng user, ví dụ <code>score_ratio_to_user_mean</code>.</p>
+              </div>
+              <div class="card compact accent-sky">
+                <div class="card-title" style="font-size:0.8438rem;"><span class="pill sky">5 biến</span> 2. Độ gắn bó hãng &amp; ngành</div>
+                <p>Khách có thói quen quay lại đúng thương hiệu / danh mục này không.</p>
+              </div>
+              <div class="card compact accent-teal">
+                <div class="card-title" style="font-size:0.8438rem;"><span class="pill teal">13 biến</span> 3. Lịch sử &amp; cụm RFM</div>
+                <p>Nhận biết khách lướt dạo hay VIP mua đều để tự đổi cách ưu tiên.</p>
+              </div>
+              <div class="card compact accent-amber">
+                <div class="card-title" style="font-size:0.8438rem;"><span class="pill amber">9 biến</span> 4. Độ khớp tầm giá cụm</div>
+                <p>Giá món hàng có lệch xa sức chi tiêu quen thuộc của cụm không.</p>
+              </div>
+
+              <div class="callout emerald" style="padding:10px 14px;">
+                <span><strong>Thông điệp:</strong> Mô hình không nhặt bừa đồ bán chạy, mà hỏi: <em>món này nổi bật thế nào với riêng user, có đúng hãng quen và vừa túi tiền cụm không?</em></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">11 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 12: PHÂN TÍCH LỖI & BÀN ĐẠP CHO MỞ RỘNG
+           ============================================================ -->
+      <section class="slide" data-title="12. Mổ xẻ lỗi theo độ dày lịch sử" data-group="main" data-label="12">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot rose"></span>Phân tích lỗi</div>
+            <h2>12. Mổ xẻ lỗi theo độ dày lịch sử &amp; động lực đào sâu</h2>
+          </div>
+          <span class="s-tag rose">5 lát cắt lịch sử</span>
+        </header>
+        <div class="s-body" style="gap:12px;">
+          <div class="fig-frame" style="height:clamp(210px, 36vh, 370px); padding:8px 14px;">
+            <img src="figures/05_error_coldstart_analysis.png" alt="Phân tích lỗi cold-start theo độ dày lịch sử" />
+          </div>
+
+          <div class="grid-3 grow">
+            <div class="card accent-slate" style="justify-content:center;">
+              <div class="card-title">Khách mới tinh <span class="pill slate">0 sự kiện</span></div>
+              <p>Chiếm <strong>45.4%</strong> test; chưa có dấu vết cá nhân → lùi về gợi ý bán chạy an toàn <strong>17.52%</strong>.</p>
+            </div>
+            <div class="card accent-rose" style="justify-content:center;">
+              <div class="card-title">Vùng mù few-shot <span class="pill rose">1–3 sự kiện</span></div>
+              <p>Vài cú click đầu còn ngẫu nhiên, trùng ngành tương lai chỉ <strong>43.7%</strong>, khiến cá nhân hóa tạm thua phổ biến (<strong>13.82%</strong> vs. 16.50%).</p>
+            </div>
+            <div class="card accent-emerald" style="justify-content:center;">
+              <div class="card-title">Từ 4 sự kiện trở lên <span class="pill emerald">≥4 sự kiện</span></div>
+              <p>Lịch sử đủ dày giúp <code>lightgbm</code> bứt phá, vượt bán chạy tới <strong>+39.0%</strong> ở nhóm power (&gt;30 lượt).</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="callout violet" style="padding:10px 14px; font-size:0.8125rem;">
+              <span><strong>Câu hỏi 1:</strong> Làm sao bắt nhanh ý định xem chung trong phiên &amp; sức nóng 7 ngày cuối để nâng trần khám phá mới? → <span class="pill violet">Mở rộng 1</span></span>
+            </div>
+            <div class="callout violet" style="padding:10px 14px; font-size:0.8125rem;">
+              <span><strong>Câu hỏi 2:</strong> Chặn món cũ có đang bỏ phí nhu cầu quay lại chốt đơn ngoài đời? → <span class="pill violet">Mở rộng 2</span></span>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">12 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 13: MỞ RỘNG 1 — DISCOVERY
+           ============================================================ -->
+      <section class="slide" data-title="13. Mở rộng 1: ý định phiên & trend 7d" data-group="main" data-label="13">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot violet"></span>Chặng 2 · RQ4 · Discovery</div>
+            <h2>13. Mở rộng 1: ý định phiên &amp; xu hướng 7d</h2>
+          </div>
+          <span class="s-tag violet">Cấm lặp món cũ</span>
+        </header>
+        <div class="s-body">
+          <p class="lead">
+            <strong>Giả thuyết nghiên cứu</strong> cho ô <em>“Có thể bạn cũng thích”</em> (cấm lặp món cũ): lịch sử dài hạn dễ bỏ lỡ các món khách hay đặt lên bàn cân cùng lúc hoặc mẫu hàng vừa “lên ngôi” sát tuần dự đoán.
+          </p>
+
+          <div class="tbl-wrap">
+            <table class="flat">
+              <thead>
+                <tr>
+                  <th rowspan="2" style="width:34%;">Phiên bản trên mốc 17/7/7</th>
+                  <th colspan="2" class="c" style="border-left:1px solid var(--border);">Toàn tập test (27,069 u)</th>
+                  <th colspan="2" class="c" style="border-left:1px solid var(--border);">Khách quen (14,792 u)</th>
+                  <th colspan="2" class="c" style="border-left:1px solid var(--border);">Khách tích cực &gt;3 (11,320 u)</th>
+                </tr>
+                <tr class="sub-head">
+                  <th class="r" style="border-left:1px solid var(--border);">HR@10</th>
+                  <th class="r">NDCG@10</th>
+                  <th class="r" style="border-left:1px solid var(--border);">HR@10</th>
+                  <th class="r">NDCG@10</th>
+                  <th class="r" style="border-left:1px solid var(--border);">HR@10</th>
+                  <th class="r">NDCG@10</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>popularity</code> — mốc bán chạy</td>
+                  <td class="r" style="border-left:1px solid var(--border);">16.51%</td>
+                  <td class="r">0.0553</td>
+                  <td class="r" style="border-left:1px solid var(--border);">15.67%</td>
+                  <td class="r">0.0457</td>
+                  <td class="r" style="border-left:1px solid var(--border);">15.42%</td>
+                  <td class="r">0.0423</td>
+                </tr>
+                <tr>
+                  <td><code>lightgbm</code> cơ sở — Top-50 tầng 1</td>
+                  <td class="r" style="border-left:1px solid var(--border);">17.70%</td>
+                  <td class="r">0.0574</td>
+                  <td class="r" style="border-left:1px solid var(--border);">17.85%</td>
+                  <td class="r">0.0493</td>
+                  <td class="r" style="border-left:1px solid var(--border);">19.09%</td>
+                  <td class="r">0.0505</td>
+                </tr>
+                <tr class="hl-violet">
+                  <td><strong>Mở rộng 1</strong> — +co-visit, hãng/ngành, trend 7d</td>
+                  <td class="r" style="border-left:1px solid var(--border);"><strong>19.26%</strong></td>
+                  <td class="r"><strong>0.0632</strong></td>
+                  <td class="r" style="border-left:1px solid var(--border);"><strong>20.70%</strong></td>
+                  <td class="r"><strong>0.0598</strong></td>
+                  <td class="r" style="border-left:1px solid var(--border);"><strong>22.00%</strong></td>
+                  <td class="r"><strong>0.0611</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid-3">
+            <div class="kpi violet">
+              <span class="kpi-val">+32.1%</span>
+              <span class="kpi-lbl">Khách quen vs. popularity</span>
+            </div>
+            <div class="kpi emerald">
+              <span class="kpi-val">+42.7%</span>
+              <span class="kpi-lbl">Khách tích cực vs. popularity</span>
+            </div>
+            <div class="kpi blue">
+              <span class="kpi-val">52.3k nút</span>
+              <span class="kpi-lbl">Đồ thị co-visitation (0% unseen)</span>
+            </div>
+          </div>
+
+          <div class="grid-3 grow">
+            <div class="card top-violet">
+              <div class="card-title">Đồ thị xem chung trong phiên</div>
+              <p><strong>52.3k nút</strong>, bắt trúng các mẫu sản phẩm khách thường mở cạnh nhau để so sánh thông số / giá.</p>
+            </div>
+            <div class="card top-sky">
+              <div class="card-title">Xu hướng 7 ngày cuối train</div>
+              <p>Cửa sổ <code>11–17/10</code> cập nhật kịp nhịp hàng đang “nóng” ngay trước mốc cắt mà vẫn sạch rò rỉ 100%.</p>
+            </div>
+            <div class="card top-emerald">
+              <div class="card-title">Phát hiện khoa học</div>
+              <p>Thứ hạng tầng 1 <code>retrieval_rank</code> vẫn giữ đóng góp số 1, gấp <strong>~2.7×</strong> <code>hybrid_score</code> khi ghép cùng tín hiệu ngắn hạn.</p>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">13 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 14: MỞ RỘNG 2 — RE-ENGAGEMENT
+           ============================================================ -->
+      <section class="slide" data-title="14. Mở rộng 2: nhắc lại đúng lúc" data-group="main" data-label="14">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot violet"></span>Chặng 2 · RQ4 · Re-engagement</div>
+            <h2>14. Mở rộng 2: nhắc lại đúng lúc</h2>
+          </div>
+          <span class="s-tag violet">Cho phép món đã xem</span>
+        </header>
+        <div class="s-body">
+          <div class="grid-2" style="grid-template-columns: 28fr 72fr; align-items: stretch;">
+            <div class="kpi violet" style="justify-content:center; padding:16px 20px;">
+              <span class="kpi-val" style="font-size:2.5rem;">37.8%</span>
+              <span class="kpi-lbl" style="font-size:0.8125rem;">khách quen (<strong>5,589 / 14,792</strong>) quay lại xem chính sản phẩm tuần trước</span>
+            </div>
+            <div class="card accent-amber" style="justify-content:center;">
+              <div class="card-title">Khác biệt nghiệp vụ — không so trực tiếp với Mở rộng 1</div>
+              <p>Với đồ điện tử &amp; gia dụng, khách hiếm khi mua ngay lần xem đầu. Luồng này phục vụ riêng ô <em>“Tiếp tục xem sản phẩm bạn vừa quan tâm”</em>: cho phép đưa tối đa <strong>40 món khách từng xem gần nhất</strong> vào tranh hạng sòng phẳng cùng các ứng viên khám phá mới.</p>
+            </div>
+          </div>
+
+          <div class="tbl-wrap">
+            <table class="flat">
+              <thead>
+                <tr>
+                  <th>Lát cắt người dùng test — Mở rộng 2</th>
+                  <th class="r">HR@10</th>
+                  <th class="r">NDCG@10</th>
+                  <th class="r">Tỷ trọng món cũ trong Top-10</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Toàn tập test (27,069 u)</td>
+                  <td class="r"><strong>30.37%</strong></td>
+                  <td class="r"><strong>0.1285</strong></td>
+                  <td class="r mono">29.0%</td>
+                </tr>
+                <tr class="hl-violet">
+                  <td>Khách quen (14,792 u)</td>
+                  <td class="r"><strong>41.04%</strong></td>
+                  <td class="r"><strong>0.1794</strong></td>
+                  <td class="r mono"><strong>53.0%</strong> món cũ · <strong>47.0%</strong> món mới</td>
+                </tr>
+                <tr>
+                  <td>Khách tích cực (&gt;3, 11,320 u)</td>
+                  <td class="r"><strong>45.17%</strong></td>
+                  <td class="r"><strong>0.1906</strong></td>
+                  <td class="r mono">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card grow" style="justify-content:center; gap:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div class="card-title">Cách mô hình tự cân bằng thông minh (Top-10 khách quen)</div>
+              <span class="pill teal">Tự học · không ép cứng</span>
+            </div>
+            <div class="stack-bar">
+              <div class="stack-seg-a">53.0% Nhắc lại món đang phân vân</div>
+              <div class="stack-seg-b">47.0% Gợi ý mẫu thay thế / mở rộng</div>
+            </div>
+            <p>Thay vì nhồi 100% đồ cũ gây nhàm chán, LightGBM dựa vào <em>độ mới vừa xem</em> <code>seen_recency_rank</code> kết hợp <em>xu hướng 7 ngày</em> để tự động pha trộn hài hòa giữa nhắc lại và khám phá mới.</p>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">14 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 15: LIVE DEMO STREAMLIT & CÂU CHUYỆN KHÁCH THẬT
+           ============================================================ -->
+      <section class="slide" data-title="15. Streamlit & câu chuyện khách VIP 513315832" data-group="main" data-label="15">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot emerald"></span>Kiểm chứng sản phẩm</div>
+            <h2>15. Kiểm chứng thực tế: Streamlit &amp; câu chuyện khách thật</h2>
+          </div>
+          <span class="s-tag emerald">Backtesting 4 tab</span>
+        </header>
+        <div class="s-body">
+          <div class="split-46-54 grow">
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div style="font-size:0.9062rem; font-weight:700; color:var(--text);">Hệ thống backtesting 4 tab tương tác</div>
+
+              <div class="card accent-blue grow" style="justify-content:center;">
+                <div class="card-title"><span class="pill blue">Tab 1</span> Toàn cảnh &amp; cụm</div>
+                <p>Kiểm tra nhanh <code>79,999</code> người dùng (mẫu 80k), <code>74,675</code> sản phẩm, phễu chuyển đổi, hiệu quả tách phiên <code>&gt;30</code> phút và chân dung 4 cụm RFM.</p>
+              </div>
+              <div class="card accent-sky grow" style="justify-content:center;">
+                <div class="card-title"><span class="pill sky">Tab 2</span> Kho luật theo cụm</div>
+                <p>Lọc động <strong>1,261</strong> luật FP-Growth &amp; <strong>2,927</strong> chuỗi A→B sạch theo từng cụm và ngưỡng lift.</p>
+              </div>
+              <div class="card accent-amber grow" style="justify-content:center;">
+                <div class="card-title"><span class="pill amber">Tab 3</span> Đối chiếu mô hình</div>
+                <p>So sánh 5 mô hình ở <code>K=5, 10, 20</code> trên 5 lát cắt khách hàng kèm <strong>20 ca đúng/sai điển hình</strong>.</p>
+              </div>
+            </div>
+
+            <div class="card accent-emerald" style="gap:14px; justify-content:space-between;">
+              <div>
+                <div class="card-title" style="font-size:1rem; margin-bottom:10px;">
+                  <span class="pill emerald">Tab 4</span> Câu chuyện khách VIP <code>513315832</code>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  <div class="cs-step">
+                    <span class="cs-num">1</span>
+                    <div>
+                      <strong style="font-size:0.8438rem; color:var(--text);">Lịch sử trước 25/10</strong>
+                      <p style="font-size:0.8125rem;">Khách từng xem và cân nhắc 2 điện thoại Apple, Samsung cùng 2 máy giặt Samsung, Beko.</p>
+                    </div>
+                  </div>
+                  <div class="cs-step">
+                    <span class="cs-num blue">2</span>
+                    <div>
+                      <strong style="font-size:0.8438rem; color:var(--text);">Hệ thống dự đoán &amp; giải thích lý do</strong>
+                      <ul class="clean tight" style="margin-top:4px;">
+                        <li style="font-size:0.8125rem;"><strong>Hạng #1:</strong> Một mẫu máy giặt Samsung khác — bắt theo tương đồng <code>Item-CF</code>.</li>
+                        <li style="font-size:0.8125rem;"><strong>Hạng #2:</strong> Một mẫu iPhone Apple khác — dẫn dắt bởi <em>luật cụm VIP</em>.</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="cs-step">
+                    <span class="cs-num emerald">3</span>
+                    <div>
+                      <strong style="font-size:0.8438rem; color:var(--text);">Đối chiếu tuần thật 25–31/10</strong>
+                      <p style="font-size:0.8125rem;">Khách quay lại sàn và tương tác trúng phóc cả món <strong>#1</strong> lẫn <strong>#2</strong>.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; background:var(--bg); border:1.5px solid var(--emerald); border-radius:10px; padding:12px 18px;">
+                <span style="font-size:0.8438rem; font-weight:700; color:var(--emerald-ink);">Điểm xếp hạng thực tế trên ca VIP</span>
+                <span class="mono" style="font-size:1.625rem; font-weight:800; color:var(--emerald-ink);">NDCG@10 = 1.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">15 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 16: ĐÚC KẾT 4 PHÁT HIỆN & GIỚI HẠN / HƯỚNG PHÁT TRIỂN
+           ============================================================ -->
+      <section class="slide" data-title="16. Đúc kết nghiên cứu & hướng phát triển" data-group="main" data-label="16">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot blue"></span>Kết luận</div>
+            <h2>16. Đúc kết 4 phát hiện nghiên cứu &amp; hướng phát triển</h2>
+          </div>
+          <span class="s-tag blue">Trả lời RQ1–RQ4</span>
+        </header>
+        <div class="s-body">
+          <div class="split-58-42 grow" style="align-items:stretch;">
+            <div class="grid-2" style="gap:12px;">
+              <div class="card top-rose" style="justify-content:space-between;">
+                <div class="card-title"><span class="pill rose">RQ1</span> Đánh giá trung thực</div>
+                <p>Chia theo mốc <code>17/7/7</code> không cắt phiên phơi bày đúng bài toán thật ngoài đời — phải đối mặt tới <strong>45.4%</strong> khách mới tinh mỗi tuần.</p>
+              </div>
+              <div class="card top-teal" style="justify-content:space-between;">
+                <div class="card-title"><span class="pill teal">RQ2</span> Cụm &amp; luật</div>
+                <p>Tách 4 cụm giúp cá nhân hóa chiến lược; luật cụm dẫn dắt tốt nhất nhóm dạo xem (<strong>+25.3%</strong>) và sinh lời giải thích minh bạch.</p>
+              </div>
+              <div class="card top-blue" style="justify-content:space-between;">
+                <div class="card-title"><span class="pill blue">RQ3</span> Hệ 2 tầng</div>
+                <p>Nén shrinkage chặn nhiễu hàng hiếm, còn LightGBM khắc phục điểm yếu trộn tuyến tính cứng, tăng <strong>+23.8%</strong> trên khách tích cực.</p>
+              </div>
+              <div class="card top-violet" style="justify-content:space-between;">
+                <div class="card-title"><span class="pill violet">RQ4</span> Đúng ngữ cảnh sàn</div>
+                <p>Tách đúng mục tiêu sản phẩm mang lại bước nhảy rõ: <strong>22.0%</strong> ở <em>Khám phá mới</em> (MR1) và <strong>41.0%</strong> ở <em>Tiếp tục xem</em> (MR2) cho khách quen.</p>
+              </div>
+            </div>
+
+            <div class="card accent-rose" style="gap:14px; justify-content:space-between;">
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="card-title" style="font-size:0.9688rem;">Giới hạn hiện tại &amp; hướng đi tiếp</div>
+                <div class="card compact" style="background:var(--bg);">
+                  <div style="font-size:0.8438rem; font-weight:700; color:var(--rose-ink);">1. Tối ưu sâu vào đơn mua</div>
+                  <p>Đáp án hiện bị chi phối bởi lượt xem (~96%). Bước tiếp theo: huấn luyện xếp hạng có trọng số giá trị <code>purchase &gt; cart &gt; view</code> và bổ sung kiểm định thống kê <strong>bootstrap</strong>.</p>
+                </div>
+                <div class="card compact" style="background:var(--bg);">
+                  <div style="font-size:0.8438rem; font-weight:700; color:var(--amber-ink);">2. Giải bài toán 1–3 click &amp; món mới</div>
+                  <p>Dữ liệu thiếu ảnh / mô tả văn bản khiến nhóm few-shot và unseen <strong>13.2%</strong> còn khó đoán → kết hợp kiến trúc <strong>two-tower đa phương thức</strong> và gợi ý trực tuyến ngay trong phiên.</p>
+                </div>
+              </div>
+              <div class="callout emerald" style="padding:9px 12px; font-size:0.7812rem;">
+                <span>Đề xuất có thể triển khai trực tiếp trên dữ liệu production REES46.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">16 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 17: PHÂN CÔNG & ĐÓNG GÓP NHÓM
+           ============================================================ -->
+      <section class="slide" data-title="17. Phân công & đóng góp nhóm" data-group="main" data-label="17">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot slate"></span>Tổ chức nhóm</div>
+            <h2>17. Phân công &amp; đóng góp nhóm — 20% mỗi thành viên</h2>
+          </div>
+          <span class="s-tag blue">5 × 20% = 100%</span>
+        </header>
+        <div class="s-body">
+          <div class="tbl-wrap grow" style="display:flex; flex-direction:column;">
+            <table class="flat" style="height:100%;">
+              <thead>
+                <tr>
+                  <th style="width:21%;">Thành viên</th>
+                  <th style="width:11%;">Vai trò</th>
+                  <th>Hạng mục nghiên cứu &amp; sản phẩm bàn giao chính</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--blue);">HC</span><strong>Hoàng Công</strong></div></td>
+                  <td><span class="pill blue">Leader</span></td>
+                  <td>Thiết kế <code>DATA_CONTRACT.md</code>, EDA, khung đánh giá &amp; mổ xẻ lỗi, nghiên cứu Mở rộng 1 &amp; 2, ứng dụng Streamlit 4 tab, tổng hợp báo cáo &amp; slide.</td>
+                </tr>
+                <tr>
+                  <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--teal);">HA</span><strong>Hải Anh</strong></div></td>
+                  <td><span class="pill teal">TV1</span></td>
+                  <td>Quy trình làm sạch 5.67 GB log thô, lọc bot, tái định nghĩa phiên <code>&gt;30</code> phút, chia tập theo mốc thời gian <code>17/7/7</code> và bộ kiểm định chống rò rỉ tự động.</td>
+                </tr>
+                <tr>
+                  <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--violet);">CA</span><strong>Công Anh</strong></div></td>
+                  <td><span class="pill violet">TV2</span></td>
+                  <td>Phân cụm hành vi RFM <code>K=4</code>, đối chiếu GMM, tách cụm <code>−1</code> khách mới và mô hình xếp hạng tầng 2 LightGBM reranker 36 đặc trưng.</td>
+                </tr>
+                <tr>
+                  <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--sky);">HH</span><strong>Huy Hoàng</strong></div></td>
+                  <td><span class="pill sky">TV3</span></td>
+                  <td>Khai phá 1,261 luật FP-Growth &amp; 2,927 chuỗi tuần tự A→B sạch tự lặp, bộ chấm điểm luật nhiều vế <code>issubset</code> và thực nghiệm ablation study.</td>
+                </tr>
+                <tr>
+                  <td><div style="display:flex; align-items:center; gap:10px;"><span class="avatar" style="background:var(--amber);">MH</span><strong>Minh Huy</strong></div></td>
+                  <td><span class="pill amber">TV4</span></td>
+                  <td>Truy xuất tầng 1 trên 55,070 sản phẩm train: Item-CF nén shrinkage <code>λ=15</code>, ALS fold-in và tổ hợp hybrid Top-50.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout teal">
+            <span><em>Toàn bộ mã nguồn, hợp đồng dữ liệu Parquet và kịch bản kiểm chứng tái lập đều được đồng bộ và kiểm tra chéo giữa 5 thành viên.</em></span>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>AIT3003-4 · UET · Tháng 12, 2026</span><span class="f-num">17 / 18</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 18: CẢM ƠN & Q&A
+           ============================================================ -->
+      <section class="slide cover" data-title="Cảm ơn & thảo luận" data-group="main" data-label="Q&A" style="align-items:center; justify-content:center; text-align:center;">
+        <div class="cover-accent-strip">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:18px; max-width:760px;">
+          <span class="cover-badge">Cảm ơn &amp; thảo luận</span>
+          <h1 style="font-size:2.75rem; font-weight:800; line-height:1.18; letter-spacing:-0.02em; color:#ffffff;">
+            Cảm ơn thầy/cô và các bạn đã lắng nghe!
+          </h1>
+          <p style="font-size:1.1875rem; color:#cbd5e1; line-height:1.5;">
+            Nhóm 13 sẵn sàng trao đổi câu hỏi phản biện &amp; trình diễn trực tiếp trên <strong>Streamlit dashboard</strong>.
+          </p>
+          <div class="qa-links">
+            <button class="qa-btn" data-jump="19">Phụ lục A · Dữ liệu &amp; RFM</button>
+            <button class="qa-btn" data-jump="20">Phụ lục B · Luật &amp; Tham số</button>
+            <button class="qa-btn" data-jump="21">Phụ lục C · Lỗi &amp; Mở rộng</button>
+          </div>
+        </div>
+        <div style="position:absolute; bottom:32px; font-size:0.8125rem; color:#64748b; font-family:var(--font-mono);">
+          AIT3003-4 · Nhóm 13 · Tháng 12, 2026
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 19: PHỤ LỤC A
+           ============================================================ -->
+      <section class="slide" data-title="Phụ lục A. Dữ liệu, mốc 17/7/7 & RFM" data-group="appendix" data-label="PL-A">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot slate"></span>Phụ lục kỹ thuật</div>
+            <h2>Phụ lục A. Chi tiết dữ liệu, mốc 17/7/7 &amp; phân cụm RFM</h2>
+          </div>
+          <span class="s-tag">Không tính số trang</span>
+        </header>
+        <div class="s-body">
+          <div class="split-49-49 grow">
+            <div class="card dense" style="gap:10px;">
+              <div class="card-title"><span class="pill blue">Step 1–3</span> Làm sạch &amp; chia tập <code>17/7/7</code> (<code>seed=42</code>)</div>
+              <ul class="clean" style="gap:7px;">
+                <li><strong>Full:</strong> loại giá ≤ 0 (<code>68,673</code>) &amp; 423 bot (<code>81,675</code>) → <strong>42.30M</strong> dòng / <strong>3.02M u</strong>.</li>
+                <li><strong>Lấy mẫu 80k u</strong> (hash <code>user_id</code>, <code>seed=42</code>, không nhìn tương lai): 1.12M dòng, 206,007 phiên; loại 6 phiên vắt mốc <code>18/10</code> &amp; <code>25/10 00:00 UTC</code> (0% cắt đôi) → <strong>79,999 u</strong> duy nhất giao nhau 3 tập.</li>
+                <li><strong>Val 18–24/10:</strong> 13,904 warm (46.7%) / 15,858 new (53.3%).</li>
+                <li><strong>Test 25–31/10:</strong> 14,792 warm (54.6%) / 12,277 new (45.4%).</li>
+                <li><strong>Catalog 74,675 items:</strong> frequent ≥10: 10,131 · rare 1–9: 44,939 · unseen 0: 19,605. Phủ cặp đáp án test: <strong>65.5% / 21.0% / 13.2%</strong>.</li>
+                <li><strong>Kiểm định QA tự động — <code>ok: true</code>:</strong> <code>verify_step1_3.py</code>, <code>qa_downstream.py</code>, <code>repro_check.py</code>.</li>
+              </ul>
+            </div>
+
+            <div class="card dense" style="gap:10px;">
+              <div class="card-title"><span class="pill teal">Step 4</span> Chuẩn hóa &amp; chỉ số thực 4 cụm RFM</div>
+              <ul class="clean" style="gap:7px;">
+                <li><strong>10 đặc trưng:</strong> 9 biến <code>log1p</code> + <code>cart_abandonment_rate</code>; <code>StandardScaler</code> chỉ fit trên train (51,864 u).</li>
+                <li><strong>Đồng thuận cấu trúc:</strong> Silhouette <code>K=4</code> đạt <strong>0.3983</strong>, Davies-Bouldin <strong>1.0815</strong>, NMI so với GMM = <strong>0.5530</strong>.</li>
+              </ul>
+              <div class="tbl-wrap">
+                <table class="flat compact">
+                  <thead>
+                    <tr><th class="c">Cụm</th><th class="r">Users</th><th>Trung bình RFM thực trên train</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="c"><span class="pill slate">C0</span></td><td class="r mono">29,008</td><td>1.2 phiên · 2.4 view · 0 cart · $0.96</td></tr>
+                    <tr><td class="c"><span class="pill sky">C1</span></td><td class="r mono">15,535</td><td>2.9 phiên · 20.1 view · 0 cart · $0.03</td></tr>
+                    <tr><td class="c"><span class="pill amber">C2</span></td><td class="r mono">2,346</td><td>4.2 phiên · 28.2 view · 2.4 cart, bỏ 96%</td></tr>
+                    <tr><td class="c"><span class="pill emerald">C3</span></td><td class="r mono">4,975</td><td>4.4 phiên · 2.05 đơn · $655, bỏ 9%</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="callout amber" style="padding:8px 11px; font-size:0.75rem;">
+                <span><strong>Lưu ý:</strong> cột chuỗi <code>cluster_name</code> của C0/C2 trong Parquet bị gán nhãn tự động đảo nhau; phân tích bám đúng chỉ số hành vi thực ở trên.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>Phụ lục kỹ thuật</span><span class="f-num">PL-A</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 20: PHỤ LỤC B
+           ============================================================ -->
+      <section class="slide" data-title="Phụ lục B. Luật & siêu tham số hệ 2 tầng" data-group="appendix" data-label="PL-B">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot slate"></span>Phụ lục kỹ thuật</div>
+            <h2>Phụ lục B. Luật kết hợp theo cụm &amp; siêu tham số hệ 2 tầng</h2>
+          </div>
+          <span class="s-tag">Không tính số trang</span>
+        </header>
+        <div class="s-body">
+          <div class="split-49-49 grow">
+            <div class="card dense" style="gap:9px; justify-content:space-between;">
+              <div style="display:flex; flex-direction:column; gap:9px;">
+                <div class="card-title"><span class="pill sky">Step 5</span> Khai phá luật &amp; chuỗi tuần tự</div>
+                <ul class="clean" style="gap:7px;">
+                  <li><strong>1,261 luật FP-Growth:</strong> 12 luật ngành hàng + 1,249 luật sản phẩm Top-300; phân bổ <code>C0=10, C1=172, C2=1,001, C3=78</code>.</li>
+                  <li><strong>2,927 chuỗi chuyển tiếp A→B:</strong> lọc sạch 100% tự lặp A→A ngay từ bước khai phá.</li>
+                  <li><strong>Chấm điểm chặt <code>rule_scorer.py</code>:</strong> kiểm tra đủ tập vế trái <code>issubset</code>, kích hoạt trên <strong>260,890 / 2,841,550</strong> dòng ứng viên (<strong>9.18%</strong>) và tạo <strong>23,515</strong> lời giải thích “luật cụm”.</li>
+                  <li><strong>Ablation (<code>allow_seen</code> vs. pop Top-100):</strong> <code>NDCG@10</code> test tăng 0.0644 → <strong>0.0685</strong> (+6.35%); riêng cụm C1 tăng 0.0528 → <strong>0.0662</strong> (+25.3%); nhóm <code>zero_history</code> giữ nguyên 100%.</li>
+                </ul>
+              </div>
+              <div class="callout emerald" style="padding:10px 12px; font-size:0.775rem;">
+                <span><strong>Ca kiểm chứng dự phòng trên Streamlit Tab 4:</strong> User <code>562640691</code>, mô hình <code>item_cf</code> → trúng <strong>4/4 HIT</strong>, <code>NDCG@10 = 1.00</code>.</span>
+              </div>
+            </div>
+
+            <div class="card dense" style="gap:8px;">
+              <div class="card-title"><span class="pill amber">Step 6</span> Công thức &amp; tham số hệ 2 tầng</div>
+              <div class="formula-box">
+                <strong>Điểm ngầm:</strong> clip(∑(1.0·view + 2.5·cart + 5.0·purchase), 0, 10.0)
+              </div>
+              <div class="formula-box">
+                <strong>Shrinkage cosine:</strong> sim(i, j) = <span class="frac"><span class="num-p">n<sub>ij</sub></span><span class="den-p">n<sub>ij</sub> + 15</span></span> · cos(i, j)
+              </div>
+              <div class="formula-box">
+                <strong>Pha trộn cuối:</strong> α · s<sub>lgbm</sub><sup>norm</sup> + (1 − α) · s<sub>stage1</sub><sup>norm</sup> &nbsp;(tối ưu α trên OOF val)
+              </div>
+              <ul class="clean" style="gap:6px; margin-top:2px;">
+                <li>Ma trận ngầm trên <strong>999,931 cặp</strong> của <strong>55,070 món train</strong> (≥1 lượt).</li>
+                <li><strong>ALS fold-in:</strong> <code>factors=64, reg=0.05, iter=15, recalculate_user=True</code>.</li>
+                <li><strong>Quy mô bảng:</strong> Top-50 val+test = <strong>2,841,550 dòng</strong>; Top-20 test (5 mô hình) = <strong>2,706,900 dòng</strong>.</li>
+                <li><strong>Biến tiêu biểu (36 biến sạch rò rỉ):</strong> <code>score_ratio_to_user_mean</code>, <code>retrieval_rank</code>, <code>item_cf_score</code>, <code>user_brand_affinity</code>, <code>user_cat_affinity</code>, <code>price_diff_from_cluster_mean</code>…</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>Phụ lục kỹ thuật</span><span class="f-num">PL-B</span></div>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 21: PHỤ LỤC C
+           ============================================================ -->
+      <section class="slide" data-title="Phụ lục C. Phân tích lỗi & kiểm định mở rộng" data-group="appendix" data-label="PL-C">
+        <header class="s-head">
+          <div class="s-head-left">
+            <div class="s-eyebrow"><span class="dot slate"></span>Phụ lục kỹ thuật</div>
+            <h2>Phụ lục C. Phân tích lỗi 5 nhóm &amp; kiểm định mở rộng</h2>
+          </div>
+          <span class="s-tag">Không tính số trang</span>
+        </header>
+        <div class="s-body">
+          <div class="split-49-49 grow">
+            <div class="card dense" style="gap:10px;">
+              <div class="card-title"><span class="pill rose">Error</span> Chi tiết 5 nhóm tương tác — <code>HR@10</code> test</div>
+              <div class="tbl-wrap">
+                <table class="flat compact">
+                  <thead>
+                    <tr><th>Nhóm (users)</th><th class="r">LGBM</th><th class="r">Pop</th><th class="r">Chênh</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Zero-hist (12,277)</td><td class="r mono">17.52%</td><td class="r mono">17.52%</td><td class="r mono">0.0%</td></tr>
+                    <tr><td>Few-shot 1–3 (3,472)</td><td class="r mono">13.82%</td><td class="r mono">16.50%</td><td class="r"><span class="pill rose">−16.2%</span></td></tr>
+                    <tr><td>Medium 4–15 (5,311)</td><td class="r mono">19.00%</td><td class="r mono">16.74%</td><td class="r"><span class="pill teal">+13.5%</span></td></tr>
+                    <tr><td>High 16–30 (2,551)</td><td class="r mono">19.60%</td><td class="r mono">15.17%</td><td class="r"><span class="pill emerald">+29.2%</span></td></tr>
+                    <tr class="hl-emerald"><td>Power &gt;30 (3,458)</td><td class="r mono">18.85%</td><td class="r mono">13.56%</td><td class="r"><span class="pill emerald">+39.0%</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul class="clean" style="gap:7px;">
+                <li><strong>Lát cắt warm-item (frequent ≥10, 13,265 u):</strong> <code>lightgbm</code> đạt <code>HR@10 = 19.77%</code>, <code>NDCG@10 = 0.0572</code>, so với <code>popularity</code> 17.47% và 0.0526.</li>
+                <li><strong>Kiểm soát đuôi dài:</strong> unseen leakage = <code>0 / 2,706,900</code> (0%); Top-10 khách quen gồm <strong>98.26%</strong> frequent + <strong>1.74%</strong> rare.</li>
+              </ul>
+            </div>
+
+            <div class="card dense" style="gap:10px;">
+              <div class="card-title"><span class="pill violet">EXP</span> Thông số Mở rộng 1 &amp; 2 — <code>HR@20</code></div>
+              <div class="tbl-wrap">
+                <table class="flat compact">
+                  <thead>
+                    <tr><th>Mô hình / lát cắt</th><th class="r">All</th><th class="r">Warm</th><th class="r">Active</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>popularity</code> repo</td><td class="r mono">21.37%</td><td class="r mono">—</td><td class="r mono">—</td></tr>
+                    <tr><td><code>lightgbm</code> Top-50</td><td class="r mono">23.14%</td><td class="r mono">—</td><td class="r mono">—</td></tr>
+                    <tr class="hl-violet"><td>Mở rộng 1 — discovery</td><td class="r mono">25.02%</td><td class="r mono">26.66%</td><td class="r mono">28.26%</td></tr>
+                    <tr class="hl-emerald"><td>Mở rộng 2 — re-engage</td><td class="r mono">35.82%</td><td class="r mono">46.48%</td><td class="r mono">50.87%</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul class="clean" style="gap:6px;">
+                <li><strong>Đồ thị co-visitation (MR1):</strong> 52,268 nút, <code>a ≠ b</code>, <code>window=5</code>, thưởng <code>1.5×</code> phiên có mua.</li>
+                <li><strong>Đóng góp gain (MR1):</strong> <code>retrieval_rank</code> = 25,651 · <code>hybrid_score</code> = 9,495 · <code>item_pop_log</code> = 9,325 · <code>item_trend7_log</code> = 8,352.</li>
+                <li><strong>Rare precision Top-10 warm:</strong> MR1 = <strong>1.37%</strong> vs. MR2 = <strong>6.48%</strong>.</li>
+                <li><strong>Đóng góp gain (MR2):</strong> <code>seen_recency_rank</code> = 117,814 dẫn đầu, tiếp theo là <code>item_trend7_log</code> = 32,195 và <code>item_pop_log</code> = 23,286.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <footer class="s-foot">
+          <span><strong>eCom RecSys Hybrid</strong> · Nhóm 13</span>
+          <div class="f-meta"><span>Phụ lục kỹ thuật</span><span class="f-num">PL-C</span></div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hint pill -->
+  <div id="hint-pill">
+    <kbd>←</kbd><kbd>→</kbd> chuyển slide · <kbd>O</kbd> tổng quan · <kbd>T</kbd> sáng/tối · <kbd>F</kbd> toàn màn hình
+  </div>
+
+  <!-- Floating Flat Controls -->
+  <nav id="controls" aria-label="Điều khiển slide">
+    <button class="ctrl-btn" id="btn-prev" title="Slide trước (←)">‹</button>
+    <span class="ctrl-counter" id="counter">1 / 22</span>
+    <button class="ctrl-btn" id="btn-next" title="Slide sau (→ / Space)">›</button>
+    <span class="ctrl-sep"></span>
+    <button class="ctrl-btn" id="btn-overview" title="Xem tổng quan (O / G)">⊞</button>
+    <button class="ctrl-btn" id="btn-theme" title="Chuyển sáng/tối (T)">◐</button>
+    <button class="ctrl-btn" id="btn-full" title="Toàn màn hình (F)">⛶</button>
+    <button class="ctrl-btn" id="btn-print" title="In / Xuất PDF (Ctrl+P)">⎙</button>
+  </nav>
+
+  <!-- Overview Grid Overlay -->
+  <div id="overview" role="dialog" aria-modal="true" aria-label="Tổng quan tất cả slide">
+    <div class="ov-head">
+      <h3>Tổng quan 22 slide (18 chính + 3 phụ lục + bìa)</h3>
+      <button class="ov-close" id="ov-close">Đóng (Esc)</button>
+    </div>
+    <div class="ov-section-lbl">Nội dung chính (Bìa · Slide 1–17 · Q&amp;A)</div>
+    <div class="ov-grid" id="ov-main"></div>
+    <div class="ov-section-lbl">Phụ lục kỹ thuật (A · B · C)</div>
+    <div class="ov-grid" id="ov-appendix"></div>
+  </div>
+
+  <script>
+    (function () {
+      const deck = document.getElementById('deck');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const counter = document.getElementById('counter');
+      const progressFill = document.getElementById('progress-fill');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnOverview = document.getElementById('btn-overview');
+      const btnTheme = document.getElementById('btn-theme');
+      const btnFull = document.getElementById('btn-full');
+      const btnPrint = document.getElementById('btn-print');
+      const overview = document.getElementById('overview');
+      const ovClose = document.getElementById('ov-close');
+      const ovMain = document.getElementById('ov-main');
+      const ovAppendix = document.getElementById('ov-appendix');
+
+      let idx = 0;
+
+      // Read initial hash
+      const hashMatch = location.hash.match(/^#slide-(\d+)$/);
+      if (hashMatch) {
+        const parsed = parseInt(hashMatch[1], 10);
+        if (!Number.isNaN(parsed) && parsed >= 0 && parsed < total) idx = parsed;
+      }
+
+      // Restore theme
+      try {
+        const savedTheme = localStorage.getItem('deck-theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (_) {}
+
+      // Full-screen fluid layout: native browser Ctrl +/- zoom works out of the box
+
+      // Build overview cards
+      const ovCards = [];
+      slides.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'ov-card';
+        const lbl = s.dataset.label || String(i);
+        btn.innerHTML = `<span class="ov-num">${lbl}</span><span class="ov-title">${s.dataset.title || ''}</span>`;
+        btn.addEventListener('click', () => {
+          goTo(i);
+          toggleOverview(false);
+        });
+        ovCards.push(btn);
+        if (s.dataset.group === 'appendix') ovAppendix.appendChild(btn);
+        else ovMain.appendChild(btn);
+      });
+
+      const progressTrack = document.getElementById('progress-track');
+
+      function goTo(n) {
+        const next = Math.max(0, Math.min(total - 1, n));
+        slides.forEach((s, si) => s.classList.toggle('active', si === next));
+        idx = next;
+        const label = slides[idx].dataset.label || `${idx + 1}`;
+        counter.textContent = slides[idx].dataset.group === 'appendix'
+          ? `${label} · ${idx + 1}/${total}`
+          : `${idx + 1} / ${total}`;
+        progressFill.style.width = `${((idx + 1) / total) * 100}%`;
+        progressTrack.classList.toggle('on-cover', slides[idx].classList.contains('cover'));
+        btnPrev.disabled = idx === 0;
+        btnNext.disabled = idx === total - 1;
+        ovCards.forEach((c, ci) => c.classList.toggle('current', ci === idx));
+        window.scrollTo(0, 0);
+        try {
+          history.replaceState(null, '', `#slide-${idx}`);
+        } catch (_) {}
+      }
+
+      function toggleOverview(force) {
+        const show = typeof force === 'boolean' ? force : !overview.classList.contains('open');
+        overview.classList.toggle('open', show);
+      }
+
+      function toggleTheme() {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const nxt = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', nxt);
+        try { localStorage.setItem('deck-theme', nxt); } catch (_) {}
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      // Wire buttons
+      btnPrev.addEventListener('click', () => goTo(idx - 1));
+      btnNext.addEventListener('click', () => goTo(idx + 1));
+      btnOverview.addEventListener('click', () => toggleOverview());
+      ovClose.addEventListener('click', () => toggleOverview(false));
+      btnTheme.addEventListener('click', toggleTheme);
+      btnFull.addEventListener('click', toggleFullscreen);
+      btnPrint.addEventListener('click', () => window.print());
+
+      // Closing slide quick-jump buttons
+      document.querySelectorAll('[data-jump]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const target = parseInt(el.dataset.jump, 10);
+          if (!Number.isNaN(target)) goTo(target);
+        });
+      });
+
+      // Keyboard navigation — let Ctrl/Meta/Alt shortcuts (Ctrl +/-/0/P/F...) pass through natively
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (overview.classList.contains('open')) {
+          if (e.key === 'Escape' || e.key === 'o' || e.key === 'O' || e.key === 'g' || e.key === 'G') {
+            e.preventDefault();
+            toggleOverview(false);
+          }
+          return;
+        }
+        switch (e.key) {
+          case 'ArrowRight':
+          case 'PageDown':
+          case ' ':
+            e.preventDefault();
+            goTo(idx + 1);
+            break;
+          case 'ArrowLeft':
+          case 'PageUp':
+            e.preventDefault();
+            goTo(idx - 1);
+            break;
+          case 'Home':
+            e.preventDefault();
+            goTo(0);
+            break;
+          case 'End':
+            e.preventDefault();
+            goTo(total - 1);
+            break;
+          case 'o':
+          case 'O':
+          case 'g':
+          case 'G':
+            e.preventDefault();
+            toggleOverview(true);
+            break;
+          case 't':
+          case 'T':
+            e.preventDefault();
+            toggleTheme();
+            break;
+          case 'f':
+          case 'F':
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+        }
+      });
+
+      // Touch swipe navigation
+      let touchStartX = null;
+      window.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) > 50 && !overview.classList.contains('open')) {
+          goTo(dx < 0 ? idx + 1 : idx - 1);
+        }
+      }, { passive: true });
+
+      // Close overview by clicking backdrop
+      overview.addEventListener('click', (e) => {
+        if (e.target === overview) toggleOverview(false);
+      });
+
+      goTo(idx);
+    })();
+  </script>
+</body>
+</html>
